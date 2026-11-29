@@ -117,8 +117,10 @@ function drawMini(dt) {
 }
 /* ---------- sound: wind, edges on snow, landings ---------- */
 let ac = null, muted = store.get("pal-mute", false), windG, windF, carveG, carveF;
+/* sound on or off: the N key, and a button in the corner, on the pause screen and on the front page. Off stops the audio engine outright. */
+function setMuted(v, say) { muted = !!v; store.set("pal-mute", muted); for (const id of ["sndBtn", "pSnd", "mSnd"]) { const e = $(id); if (e) { e.textContent = muted ? "Sound off" : "Sound on"; e.setAttribute("aria-pressed", muted ? "true" : "false"); } } try { if (ac) { if (muted) ac.suspend(); else ac.resume(); } } catch (e) { } if (say) toast(muted ? "Sound off" : "Sound on", 1.2); }
 function initAudio() {
-  if (ac) return; try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  if (ac) return; try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } if (muted) { try { ac.suspend(); } catch (e) { } }
   const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const mk = (type, f, q) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const gn = ac.createGain(); gn.gain.value = 0; s.connect(fl).connect(gn).connect(ac.destination); s.start(); return [gn, fl]; };
   [windG, windF] = mk("lowpass", 400, 0.4); [carveG, carveF] = mk("bandpass", 2600, 0.7);
@@ -182,7 +184,7 @@ function initInput() {
     else if (key === "m") toggleMap();
     else if (key === "b") toggleWalk();
     else if (key === "v") { fpv = !fpv; store.set("pal-fpv", fpv); camSnap = true; }
-    else if (key === "n") { muted = !muted; store.set("pal-mute", muted); toast(muted ? "Sound off" : "Sound on", 1.2); }
+    else if (key === "n") setMuted(!muted, true);
     else if (key === "r") { rewKey = !COMP.run; if (COMP.run) toast("No rewinding in a competition", 1.5); }
     else if (key === "e" && sk.mode === "ski" && COMP.near && !COMP.run && sk.ground) compEnter(COMP.near);
     else if (key === "e" && barUse()) { }
@@ -214,6 +216,7 @@ function initInput() {
     if (h.L) { if (h.top) unloadAt(h.L); else placeSkier(h.L.bot.x - Math.sin(h.L.dir) * 14, h.L.bot.z - Math.cos(h.L.dir) * 14, h.L.dir); toast((h.top ? "Top of " : "Base of ") + h.L.name); }
     else { placeSkier(h.x, h.z, fallLine(h.x, h.z)); const rn = runAt(h.x, h.z); toast("Dropped in" + (rn ? " on " + rn.n : "") + " · " + fmtAlt(sk.p.y)); }
     toggleMap(false); startPlay(); initAudio(); });
+  for (const id of ["sndBtn", "pSnd", "mSnd"]) $(id).addEventListener("click", ev => { setMuted(!muted, id === "sndBtn"); if (!muted) initAudio(); ev.target.blur(); }); setMuted(muted);
   $("pickBtn").addEventListener("click", () => toggleMap(true, true)); $("walkBtn").addEventListener("click", ev => { toggleWalk(); ev.target.blur(); }); $("homeBtn").addEventListener("click", goHome); $("pHome").addEventListener("click", goHome); $("mapBtn").addEventListener("click", () => toggleMap(true));
   const sel = $("startSel"); const opt = (v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); };
   opt("village", "The Village · Olympic Valley base, 6,200 ft");

@@ -133,7 +133,7 @@
 <div id="stage">
   <canvas id="gl"></canvas>
   <div id="hud" hidden>
-    <div class="hud" id="topLeft"><button class="hbtn" id="homeBtn">Home</button><button class="hbtn" id="mapBtn">Map</button><button class="hbtn" id="walkBtn">Walk</button><span id="fps"></span></div>
+    <div class="hud" id="topLeft"><button class="hbtn" id="homeBtn">Home</button><button class="hbtn" id="mapBtn">Map</button><button class="hbtn" id="walkBtn">Walk</button><button class="hbtn" id="sndBtn">Sound on</button><span id="fps"></span></div>
     <div class="hud" id="runBox" hidden><div id="runName"></div><div id="runSub"></div></div>
     <div class="hud" id="toast"></div>
     <div class="hud" id="rew" hidden>◀◀ Rewind</div>
@@ -161,7 +161,7 @@
       <p>The real mountain at 1:1 scale from USGS elevation data: Olympic Valley and Alpine Meadows, every lift and named run. Same rider and controls as Kicker Run. Carve it, send the cliffs, ride the chair back up.</p>
       <div class="row"><span class="lab">Start at</span><select id="startSel"></select><button class="btn ghost" id="pickBtn" style="padding:9px 14px;font-size:14px">Or click a spot on the map</button></div>
       <div class="row"><span class="lab">Weather</span><div class="seg" id="wxMenu"><button data-w="bluebird">Bluebird</button><button data-w="golden">Golden hour</button><button data-w="overcast">Flat light</button><button data-w="storm">Snowing</button></div></div>
-      <div class="row"><span class="lab">Rider</span><button class="btn ghost" id="statsBtn" style="padding:9px 14px;font-size:14px">Your stats</button><span style="font-size:13px;color:var(--dim)">Change outfit and tune skis in the Locker Room in the village</span></div>
+      <div class="row"><span class="lab">Rider</span><button class="btn ghost" id="statsBtn" style="padding:9px 14px;font-size:14px">Your stats</button><button class="btn ghost" id="mSnd" style="padding:9px 14px;font-size:14px">Sound on</button><span style="font-size:13px;color:var(--dim)">Change outfit and tune skis in the Locker Room in the village</span></div>
       <div class="row"><span class="lab">Graphics</span><div class="seg" id="gfx"><button data-q="low">Low</button><button data-q="med">Medium</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div></div>
       <div class="row"><span class="lab">Name</span><input id="nameIn" maxlength="20" placeholder="Your name on the mountain" autocomplete="off"><span id="mpAuth"></span></div>
       <div class="row"><span class="lab">Friends</span><div id="menuRiders"></div></div>
@@ -196,7 +196,7 @@
     <h3>Paused</h3>
     <div class="row" style="justify-content:center"><div class="seg" id="gfx2"><button data-q="low">Low</button><button data-q="med">Medium</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div></div>
     <div class="row" style="justify-content:center"><div class="seg" id="units"><button data-u="imp">mph · ft</button><button data-u="met">km/h · m</button></div></div>
-    <div class="row" style="justify-content:center;margin-top:22px"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="pMap">Trail map</button><button class="btn ghost" id="pHow">Controls</button><button class="btn ghost" id="pStats">Stats</button><button class="btn ghost" id="pReplay">Replay</button><button class="btn ghost" id="pComp">Competitions</button><button class="btn ghost" id="pHome">Home</button></div>
+    <div class="row" style="justify-content:center;margin-top:22px"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="pMap">Trail map</button><button class="btn ghost" id="pHow">Controls</button><button class="btn ghost" id="pStats">Stats</button><button class="btn ghost" id="pSnd">Sound on</button><button class="btn ghost" id="pReplay">Replay</button><button class="btn ghost" id="pComp">Competitions</button><button class="btn ghost" id="pHome">Home</button></div>
   </div></div>
 
   <div class="overlay" id="store" hidden><div class="card" id="storeCard" style="min-width:min(640px,94vw)"></div></div>
