@@ -1120,11 +1120,22 @@ const AU={ctx:null,rk:1,rain(k){this.rk=k;if(this.rg){this.rg[0].gain.value=.055
       pistol:P(.9,.95,.7,.8,.008,.14,.6,.032,240,70,.015,.55,.05,.26,.3,.2,1.5),smg:P(1,.9,.65,.8,.009,.12,.7,.04,215,62,.018,.65,.06,.25,.35,.24,1.55),
       shotgun:P(2.1,.7,.4,1.1,.02,.05,1.45,.12,130,36,.04,1.3,.16,.18,.7,.55,2.3)};
     this.ss={rifle:P(.7,.2,.2,.55,.011,.055,1,.034,125,58,.02,.6,.05,.1,.12,.13,1.25),sniper:P(.9,.24,.17,.65,.014,.04,1.25,.05,105,46,.028,.85,.07,.09,.16,.2,1.4),pistol:P(.5,.1,.24,.45,.008,.07,.8,.024,160,72,.014,.4,.035,.12,.08,.09,1.15)}},
-  heli(v,r=1){if(!this.ctx||(v<=0&&!this.hl))return;const C=this.ctx,t=C.currentTime;
-    if(!this.hl){const s=C.createBufferSource(),f=C.createBiquadFilter(),am=C.createGain(),lfo=C.createOscillator(),lg=C.createGain(),o=C.createOscillator(),og=C.createGain(),wh=C.createBufferSource(),wf=C.createBiquadFilter(),wg=C.createGain(),g=C.createGain();
-      s.buffer=wh.buffer=this.nb;s.loop=wh.loop=true;f.type='lowpass';f.frequency.value=440;am.gain.value=.5;lfo.type='sawtooth';lfo.frequency.value=13;lg.gain.value=.5;o.type='sawtooth';o.frequency.value=52;og.gain.value=.22;wf.type='bandpass';wf.frequency.value=2600;wf.Q.value=6;wg.gain.value=.045;g.gain.value=0;
-      lfo.connect(lg);lg.connect(am.gain);s.connect(f);f.connect(am);o.connect(og);og.connect(am);am.connect(g);wh.connect(wf);wf.connect(wg);wg.connect(g);g.connect(this.master);s.start();wh.start(0,.7);lfo.start();o.start();this.hl={g,lfo,o,wf}}
-    const h=this.hl;h.g.gain.setTargetAtTime(Math.max(0,v),t,.15);h.lfo.frequency.setTargetAtTime(13*r,t,.2);h.o.frequency.setTargetAtTime(52*r,t,.2);h.wf.frequency.setTargetAtTime(2600*r,t,.2)},
+  // looped engine samples. Helicopter: eight blade passes, each a thump, a slap and the wash between. Quad: sixteen firing strokes of a
+  // single-cylinder four-stroke, each an exhaust pop with its ring, then the valve tick of the idle stroke. Playback speed is engine speed.
+  mkLoop(heli){const C=this.ctx,sr=C.sampleRate,n=heli?8:16,f=heli?14.5:20,len=Math.floor(sr*n/f),b=C.createBuffer(1,len,sr),d=b.getChannelData(0),am=[];for(let i=0;i<n;i++)am.push(.82+Math.random()*.34);let l1=0,l2=0,l3=0;
+    for(let i=0;i<len;i++){const t=i/sr,c=t*f,k=Math.min(n-1,Math.floor(c)),ph=c-k,tl=ph/f,w=Math.random()*2-1,a=am[k];l1+=(w-l1)*.16;l2+=(w-l2)*.03;l3+=(w-l3)*.45;
+      if(heli)d[i]=(Math.sin(6.2832*(50*tl+.55*(1-Math.exp(-tl*55))))*Math.exp(-tl*24)*1.05+(l1-l2)*3.6*Math.exp(-tl*42)*Math.min(1,tl*500)+(l1-l2)*.75*(.25+.75*Math.pow(Math.sin(3.1416*ph),2)))*a;
+      else{const t2=tl-.5/f;d[i]=(Math.sin(6.2832*86*tl)*Math.exp(-tl*36)+Math.sin(6.2832*178*tl+1)*Math.exp(-tl*58)*.55+Math.sin(6.2832*312*tl+2)*Math.exp(-tl*90)*.3+l1*2.6*Math.exp(-tl*75)+(t2>0?l3*.5*Math.exp(-t2*420)+Math.sin(6.2832*120*t2)*Math.exp(-t2*70)*.16:0))*a}}
+    for(let i=0;i<300;i++){const k=i/300;d[i]*=k;d[len-1-i]*=k}return b},
+  // helicopter: the blade loop, a turbine whine, intake hiss and tail-rotor buzz. Distance strips the highs, so far off you hear only the beat
+  heli(v,r=1,dist=0){if(!this.ctx||(v<=0&&!this.hl))return;const C=this.ctx,t=C.currentTime;
+    if(!this.hl){const s=C.createBufferSource(),f=C.createBiquadFilter(),g=C.createGain(),o1=C.createOscillator(),o2=C.createOscillator(),tf=C.createBiquadFilter(),tg=C.createGain(),hs=C.createBufferSource(),hf=C.createBiquadFilter(),hg=C.createGain(),tr=C.createOscillator(),trf=C.createBiquadFilter(),trg=C.createGain(),rv=C.createGain();
+      s.buffer=this.mkLoop(true);s.loop=true;f.type='lowpass';f.Q.value=.4;g.gain.value=0;s.connect(f);f.connect(g);g.connect(this.master);rv.gain.value=.25;g.connect(rv);rv.connect(this.rev);
+      o1.type=o2.type='sawtooth';o1.frequency.value=1870;o2.frequency.value=2810;tf.type='bandpass';tf.frequency.value=2300;tf.Q.value=1.2;tg.gain.value=0;o1.connect(tf);o2.connect(tf);tf.connect(tg);tg.connect(this.master);
+      hs.buffer=this.nb;hs.loop=true;hf.type='bandpass';hf.frequency.value=5200;hf.Q.value=.8;hg.gain.value=0;hs.connect(hf);hf.connect(hg);hg.connect(this.master);
+      tr.type='square';tr.frequency.value=94;trf.type='lowpass';trf.frequency.value=520;trg.gain.value=0;tr.connect(trf);trf.connect(trg);trg.connect(this.master);s.start();o1.start();o2.start();hs.start(0,.4);tr.start();this.hl={s,f,g,o1,o2,tg,hg,tr,trg}}
+    const h=this.hl,vv=Math.max(0,v),nr=vv/(1+dist*.035);h.g.gain.setTargetAtTime(vv*.6,t,.15);h.f.frequency.setTargetAtTime(Math.max(140,5200/(1+dist*.03)),t,.2);h.s.playbackRate.setTargetAtTime(r,t,.2);
+    h.tg.gain.setTargetAtTime(nr*.02,t,.2);h.hg.gain.setTargetAtTime(nr*.05,t,.2);h.trg.gain.setTargetAtTime(nr*.035,t,.2);h.o1.frequency.setTargetAtTime(1870*r,t,.3);h.o2.frequency.setTargetAtTime(2810*r,t,.3);h.tr.frequency.setTargetAtTime(94*r,t,.2)},
   shot(kind,vol=1,pan=0,dist=0,sup){if(!this.ctx)return;const C=this.ctx,t=C.currentTime+Math.min(.45,dist/340),a=vol/(1+dist*.04);
     if(sup){if(!this.sb)this.mkShots();const src=C.createBufferSource(),f=C.createBiquadFilter(),g=C.createGain(),k2=kind==='sniper'?'sniper':kind==='pistol'||kind==='smg'?'pistol':'rifle';src.buffer=this.ss[k2];src.playbackRate.value=(.95+Math.random()*.1)*(kind==='smg'?1.08:1);
       f.type='lowpass';f.Q.value=.5;f.frequency.value=(kind==='sniper'?2300:3000)/(1+dist*.05);g.gain.value=a*(kind==='sniper'?.85:kind==='rifle'?.7:.55);src.connect(f);f.connect(g);this.out(g,pan,.14);src.start(t);
@@ -1173,10 +1184,15 @@ const AU={ctx:null,rk:1,rain(k){this.rk=k;if(this.rg){this.rg[0].gain.value=.055
   casing(low){if(!this.ctx)return;const t=this.ctx.currentTime+.4+Math.random()*.16,f=(low?1500:4300)+Math.random()*1700;for(let i=0;i<3;i++)this.tone(t+i*(.08-i*.015),.05,'sine',f*(1+i*.05),f*(1+i*.05),.034/(1+i),(Math.random()-.3)*.8)},
   thunder(){if(!this.ctx)return;const t=this.ctx.currentTime,pan=Math.random()-.5;this.noise(t,.5,'lowpass',1000,140,.4,.6,pan,.9);this.noise(t+.06,3+Math.random()*2,'lowpass',170,34,.9,.5,pan,.9);for(let i=1;i<4;i++)this.noise(t+i*.5+Math.random()*.3,1,'lowpass',230,48,.38,.6,-pan,.7)},
   heart(v){if(!this.ctx)return;const t=this.ctx.currentTime;this.tone(t,.1,'sine',64,36,.55*v);this.tone(t+.18,.09,'sine',54,32,.38*v)},
-  engine(k){if(!this.ctx||(k<0&&!this.eng))return;const C=this.ctx,t=C.currentTime;
-    if(!this.eng){const o=C.createOscillator(),o2=C.createOscillator(),ws=C.createWaveShaper(),f=C.createBiquadFilter(),g=C.createGain();o.type='sawtooth';o2.type='square';ws.curve=this.dcurve;f.type='lowpass';f.Q.value=2.5;g.gain.value=0;
-      o.connect(ws);o2.connect(ws);ws.connect(f);f.connect(g);g.connect(this.master);o.start();o2.start();this.eng={o,o2,f,g}}
-    const e=this.eng;e.g.gain.setTargetAtTime(k<0?0:.085+.075*k,t,.09);if(k>=0){const hz=31+k*78;e.o.frequency.setTargetAtTime(hz,t,.07);e.o2.frequency.setTargetAtTime(hz*.5,t,.07);e.f.frequency.setTargetAtTime(330+k*950,t,.1)}},
+  // quad: the firing-stroke loop, its pitch climbing through three gears and dropping at each change; louder and raspier under throttle
+  engine(k,load=0){if(!this.ctx||(k<0&&!this.eng))return;const C=this.ctx,t=C.currentTime;
+    if(!this.eng){const s=C.createBufferSource(),ws=C.createWaveShaper(),pk=C.createBiquadFilter(),f=C.createBiquadFilter(),g=C.createGain(),ns=C.createBufferSource(),nf=C.createBiquadFilter(),ng=C.createGain();
+      s.buffer=this.mkLoop(false);s.loop=true;ws.curve=this.dcurve;pk.type='peaking';pk.frequency.value=230;pk.Q.value=1.1;pk.gain.value=7;f.type='lowpass';f.Q.value=.9;g.gain.value=0;s.connect(pk);pk.connect(ws);ws.connect(f);f.connect(g);g.connect(this.master);
+      ns.buffer=this.nb;ns.loop=true;nf.type='bandpass';nf.Q.value=4;ng.gain.value=0;ns.connect(nf);nf.connect(ng);ng.connect(this.master);s.start();ns.start(0,1.1);this.eng={s,f,g,nf,ng,gear:0}}
+    const e=this.eng;if(k<0){e.g.gain.setTargetAtTime(0,t,.08);e.ng.gain.setTargetAtTime(0,t,.08);return}
+    const v=k*17,gr=v<(e.gear>0?5:6)?0:v<(e.gear>1?10.5:11.5)?1:2,lo=[0,4.6,9.6][gr],hi=[6.6,12.2,17.6][gr],rf=clamp((v-lo)/(hi-lo),0,1),rate=.6+rf*1.55+Math.random()*.012;
+    if(gr!==e.gear){e.gear=gr;this.click(.2,700)}e.s.playbackRate.setTargetAtTime(rate,t,gr?.09:.06);e.g.gain.setTargetAtTime(.17+.2*load+.08*rf,t,.07);e.f.frequency.setTargetAtTime(520+2700*(load*.65+rf*.35),t,.08);
+    e.nf.frequency.setTargetAtTime(900+1900*rf,t,.1);e.ng.gain.setTargetAtTime(.012+.03*rf*(.4+.6*load),t,.1)},
   hitmark(head,kill){if(!this.ctx)return;const t=this.ctx.currentTime;this.tone(t,.05,'square',head?1900:1250,head?1500:900,.09);if(head)this.tone(t+.04,.09,'sine',2600,2300,.1);if(kill)this.tone(t+.06,.14,'sine',700,380,.16)},
   hurt(){if(!this.ctx)return;const t=this.ctx.currentTime;this.noise(t,.2,'lowpass',800,120,.6);this.tone(t,.22,'sine',100,42,.7)},
   growl(vol,pan){if(!this.ctx||vol<.02)return;const C=this.ctx,t=C.currentTime,dur=.5+Math.random()*.7,o=C.createOscillator();o.type='sawtooth';const f=58+Math.random()*50;
@@ -2025,7 +2041,7 @@ const LV=[
   ['HEADHUNTER',()=>[O.vip(cab(12)),O.reach(POI.evac)]],
   ['CACHE RUN',()=>[O.cache(9),O.cache(7),O.cache(8)]],
   ['DEMOLITION',()=>[O.plant(POI.mast),O.away(POI.mast,45)]],
-  ['COURIER',()=>[O.intel(16),O.reach(POI.base,'DELIVER THE INTEL TO THE FORWARD BASE')],{timer:330}],
+  ['COURIER',()=>[O.intel(16),O.reach(POI.base,'DELIVER THE INTEL TO THE FORWARD BASE')],{timer:370}],
   ['HOUSE CALL',()=>[O.house(1),O.house(2),O.house(5)]],
   ['OVERWATCH',()=>[O.kills(5,'ELIMINATE 5 HOSTILES WITH THE SNIPER RIFLE',1)]],
   ['GHOST',()=>[O.intel(17),O.reach(POI.evac,'REACH THE EXTRACTION POINT')],{stealth:1}],
@@ -2173,8 +2189,8 @@ function frame(now){requestAnimationFrame(frame);const raw=Math.max(0,(now-last)
   else if(G.state==='dead'){P.deadT+=dt;const k=smooth(0,1.1,P.deadT);camera.position.y=lerp(P.y+P.eye,groundAt(P.x,P.z,P.y)+.3,k);camera.rotation.z=k*1.15;camera.rotation.x=lerp(P.pitch,.25,k);updateEnemies(dt,false)}
   else if(G.state==='menu'||G.state==='locker'){if(G.state==='locker')updateLocker();const a=time*.045+.7;camera.position.set(Math.sin(a)*40,heightAt(0,0)+9+Math.sin(time*.1)*1.5,Math.cos(a)*40);camera.lookAt(0,heightAt(0,0)+3.5,0);if(camera.fov!==60){camera.fov=60;camera.updateProjectionMatrix()}}
   if(G.state!=='paused'){updateParticles(dt);updateTracers(dt);updateNades(dt);updateBullets(dt);updateHeli(dt,G.state==='playing')}
-  {const H=HELI;AU.heli(G.state==='playing'&&H.st!=='off'?.9*Math.min(1,50/(Math.hypot(H.x-P.x,H.y-P.y,H.z-P.z)+22)):0,H.st==='crash'?.55+H.rs*.45:1)}
-  AU.engine(G.state==='playing'&&P.ride?Math.abs(P.ride.v)/17:-1);
+  {const H=HELI;const hd=Math.hypot(H.x-P.x,H.y-P.y,H.z-P.z);AU.heli(G.state==='playing'&&H.st!=='off'?.9*Math.min(1,60/(hd+30)):0,H.st==='crash'?.55+H.rs*.45:1,hd)}
+  AU.engine(G.state==='playing'&&P.ride?Math.abs(P.ride.v)/17:-1,keys.KeyW||keys.KeyS?1:0);
   if(G.state==='playing'){if(wxI===0){thT-=dt;if(thT<=0){thT=16+Math.random()*30;AU.thunder()}}if(P.hp<35){hbT-=dt;if(hbT<=0){hbT=.6+P.hp*.012;AU.heart(1-P.hp/55)}}}
   G.hurtFx=damp(G.hurtFx,0,2.2,dt);
   sky.position.copy(camera.position);rain.material.uniforms.cam.value.copy(camera.position);
