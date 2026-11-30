@@ -877,15 +877,40 @@ const AU={ctx:null,rk:1,rain(k){this.rk=k;if(this.rg){this.rg[0].gain.value=.055
     s.connect(f);f.connect(g);this.out(g,pan,rev);s.start(t,Math.random()*1.5);s.stop(t+dur+.03)},
   tone(t,dur,type,f0,f1,vol,pan=0,rev=0){const C=this.ctx,o=C.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
     const g=C.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);this.out(g,pan,rev);o.start(t);o.stop(t+dur+.03)},
-  // layered shot: supersonic crack, muzzle blast, body, low thump, long tail into the hills; distant shots arrive late and dull
-  shot(kind,vol=1,pan=0,dist=0,sup){if(!this.ctx)return;const t=this.ctx.currentTime+Math.min(.45,dist/340),a=vol/(1+dist*.04),lp=Math.max(450,9500/(1+dist*.08));
-    if(sup){const p=kind==='sniper'?.7:kind==='pistol'?1.25:1;this.tone(t,.085/p,'triangle',1500*p,260*p,.34*a,pan,.12);this.noise(t,.07,'bandpass',2400*p,700,.42*a,1.2,pan,.1);this.noise(t,.16,'lowpass',700,160,.26*a,.7,pan,.15);this.noise(t+.035,.03,'bandpass',3200,2200,.15*a,4,pan);return}
-    const k=kind==='sniper'?1.5:kind==='shotgun'?1.4:kind==='pistol'?.72:1,len=kind==='sniper'?1.6:kind==='shotgun'?1.2:kind==='pistol'?.65:1;this.sendE=dist>0?.3:.55;
-    this.noise(t,.014,'highpass',5200,3000,1.7*a*k,.5,pan);this.noise(t,.075*len,'lowpass',lp,1100,1.6*a*k,.6,pan,.5);this.noise(t+.004,.21*len,'bandpass',720,240,1.05*a*k,.9,pan,.7);
-    this.tone(t,.13*len,'sine',kind==='pistol'?195:kind==='shotgun'?112:142,36,1.35*a*k,pan,.3);this.noise(t+.03,.95*len,'lowpass',1500,200,.3*a*k,.5,pan,1);
-    this.tone(t,.22*len,'sine',72,27,.8*a*k,pan);this.noise(t+.085+Math.random()*.05,.2,'bandpass',900,300,.2*a*k,.8,pan?-pan:Math.random()-.5,.6);
-    if(this.inside&&!dist){this.noise(t+.015,.3,'bandpass',480,190,.55*k,.7,0,1);this.noise(t+.05,.16,'bandpass',1400,600,.2*k,1.2,0,.8)}
-    this.sendE=0;if(!dist){this.noise(t+.05,.028,'bandpass',3400,2200,.17,4);this.tone(t+.05,.03,'square',620,400,.035)}},
+  // gunshots are rendered once per weapon into a sample: N-wave crack, muzzle blast, chest thump, early slap off the ground and tree line,
+  // then a long darkening tail. Played back with slight pitch scatter, dulled and delayed by distance.
+  mkShot(p){const C=this.ctx,sr=C.sampleRate,n=Math.floor(sr*p.len),b=C.createBuffer(2,n,sr),m=new Float32Array(n);let l1=0,l2=0,ph=0;
+    for(let i=0;i<n;i++){const t=i/sr,w=Math.random()*2-1;l1+=(w-l1)*p.a1;l2+=(w-l2)*p.a2;ph+=6.2832*(p.f1+p.f0*Math.exp(-t/p.ft))/sr;
+      m[i]=w*p.crack*Math.exp(-t/.0016)+(t<.0009?p.crack*1.2*(1-t/.00045):0)+l1*p.blast*1.6*Math.exp(-t/p.bt)+l2*p.body*3.2*Math.exp(-t/p.dt)+Math.sin(ph)*p.thump*Math.exp(-t/p.tt)}
+    const er=[[.019,.3],[.047,.22],[.083,.16],[.131,.1]].map(q=>[Math.floor(q[0]*sr*(.85+Math.random()*.3)),q[1]]);
+    for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let l3=0,l4=0;
+      for(let i=0;i<n;i++){const t=i/sr,w=Math.random()*2-1;l3+=(w-l3)*p.a3*(.2+.8*Math.exp(-t/.3));l4+=(l3-l4)*.5;let x=m[i]+l4*p.tail*5*Math.exp(-t/p.lt)*(1-Math.exp(-t/.01));
+        for(let k=0;k<4;k++){const q=er[k],o=i-q[0]-ch*23*k;if(o>=0)x+=m[o]*q[1]*(k%2?-1:1)}
+        d[i]=Math.tanh(x*p.drive)*Math.min(1,(n-i)/(sr*.05))}}
+    return b},
+  mkShots(){const P=(len,crack,a1,blast,bt,a2,body,dt,f0,f1,ft,thump,tt,a3,tail,lt,drive)=>this.mkShot({len,crack,a1,blast,bt,a2,body,dt,f0,f1,ft,thump,tt,a3,tail,lt,drive});
+    this.sb={rifle:P(1.5,1,.55,.9,.012,.09,.8,.055,170,48,.025,.9,.09,.22,.5,.36,1.7),sniper:P(2.3,1.1,.5,1,.016,.06,1.1,.09,150,38,.035,1.25,.14,.2,.7,.62,2.1),
+      pistol:P(.9,.95,.7,.8,.008,.14,.6,.032,240,70,.015,.55,.05,.26,.3,.2,1.5),smg:P(1,.9,.65,.8,.009,.12,.7,.04,215,62,.018,.65,.06,.25,.35,.24,1.55),
+      shotgun:P(2.1,.7,.4,1.1,.02,.05,1.45,.12,130,36,.04,1.3,.16,.18,.7,.55,2.3)}},
+  shot(kind,vol=1,pan=0,dist=0,sup){if(!this.ctx)return;const C=this.ctx,t=C.currentTime+Math.min(.45,dist/340),a=vol/(1+dist*.04);
+    if(sup){const p=kind==='sniper'?.7:kind==='pistol'?1.25:kind==='smg'?1.15:1;this.tone(t,.085/p,'triangle',1500*p,260*p,.34*a,pan,.12);this.noise(t,.07,'bandpass',2400*p,700,.42*a,1.2,pan,.1);this.noise(t,.16,'lowpass',700,160,.26*a,.7,pan,.15);this.noise(t+.035,.03,'bandpass',3200,2200,.15*a,4,pan);return}
+    if(!this.sb)this.mkShots();const src=C.createBufferSource(),f=C.createBiquadFilter(),g=C.createGain();src.buffer=this.sb[kind]||this.sb.rifle;src.playbackRate.value=(.955+Math.random()*.09)*(dist>70?.9:1);
+    f.type='lowpass';f.Q.value=.3;f.frequency.value=dist?Math.max(420,10500/(1+dist*.075)):17000;g.gain.value=a*(kind==='pistol'||kind==='smg'?.8:kind==='rifle'?.9:1.05);
+    src.connect(f);f.connect(g);this.sendE=dist?.3:.5;this.out(g,pan,dist?.6:.3);this.sendE=0;src.start(t);
+    if(!dist){if(this.inside){this.noise(t+.012,.32,'bandpass',480,190,.5,.7,0,1);this.noise(t+.045,.16,'bandpass',1400,600,.2,1.2,0,.8)}
+      this.noise(t+.05,.028,'bandpass',3400,2200,.15,4);this.tone(t+.05,.03,'square',620,400,.03)}},
+  // a deep male voice built from a glottal buzz through three moving formants: a barked "HEY!" or a low, closed-mouth "hmmm"
+  say(word,vol,pan=0,pt=1){if(!this.ctx||vol<.012)return;const C=this.ctx,t=C.currentTime+.01,hey=word==='hey',d=hey?.36:.7+Math.random()*.35,f0=(hey?100:82)*pt,v0=hey?.055:.02;
+    const o=C.createOscillator(),l=C.createOscillator(),lg=C.createGain(),g=C.createGain(),bus=C.createGain();o.type='sawtooth';
+    if(hey){o.frequency.setValueAtTime(f0*1.02,t);o.frequency.linearRampToValueAtTime(f0*1.32,t+v0+.07);o.frequency.exponentialRampToValueAtTime(f0*.7,t+d)}
+    else{const up=Math.random()<.5;o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f0*.92,t+d*.45);o.frequency.linearRampToValueAtTime(f0*(up?1.16:.84),t+d)}
+    l.frequency.value=5.2;lg.gain.value=f0*.014;l.connect(lg);lg.connect(o.frequency);
+    for(const [a,b,amp,q] of hey?[[640,360,1,6],[1700,2200,.6,9],[2500,2850,.28,10]]:[[260,235,1,4],[1050,980,.05,8],[2250,2250,.015,8]]){const f=C.createBiquadFilter(),fg=C.createGain();f.type='bandpass';f.Q.value=q;
+      f.frequency.setValueAtTime(a,t+v0);f.frequency.linearRampToValueAtTime(b,t+d);fg.gain.value=amp;o.connect(f);f.connect(fg);fg.connect(g)}
+    {const lp=C.createBiquadFilter(),cg=C.createGain();lp.type='lowpass';lp.frequency.value=hey?280:210;cg.gain.value=hey?.3:.75;o.connect(lp);lp.connect(cg);cg.connect(g)}
+    g.gain.setValueAtTime(.0001,t);g.gain.setValueAtTime(.0001,t+v0);g.gain.linearRampToValueAtTime(1,t+v0+(hey?.035:.09));if(hey)g.gain.setTargetAtTime(.0001,t+d*.55,.06);else{g.gain.setValueAtTime(1,t+d-.22);g.gain.linearRampToValueAtTime(.0001,t+d)}
+    bus.gain.value=vol*(hey?1.7:.85);g.connect(bus);this.out(bus,pan,hey?.4:.15);o.start(t);l.start(t);o.stop(t+d+.3);l.stop(t+d+.3);
+    this.noise(t,hey?.075:.05,'bandpass',hey?1900:900,hey?1400:600,vol*(hey?.3:.06),1.2,pan)},
   // muffled male voice: pitched buzz through two moving formants, one burst per syllable; radio adds squelch, band-limit and distortion
   voice(vol,pan,radio,nS,pt){if(!this.ctx||vol<.004)return;const C=this.ctx;let t=C.currentTime+.02;const n=nS||3+(Math.random()*6|0),f0=(84+Math.random()*34)*(pt||1),bus=C.createGain();bus.gain.value=vol*(radio?.8:1);let end=bus;
     if(radio){const bp=C.createBiquadFilter(),ws=C.createWaveShaper(),g=C.createGain();bp.type='bandpass';bp.frequency.value=1500;bp.Q.value=1.2;ws.curve=this.dcurve;g.gain.value=.55;bus.connect(bp);bp.connect(ws);ws.connect(g);end=g;this.noise(t,.08,'bandpass',2700,2200,vol*.45,2,pan);t+=.09}
@@ -915,7 +940,6 @@ const AU={ctx:null,rk:1,rain(k){this.rk=k;if(this.rg){this.rg[0].gain.value=.055
     if(!this.eng){const o=C.createOscillator(),o2=C.createOscillator(),ws=C.createWaveShaper(),f=C.createBiquadFilter(),g=C.createGain();o.type='sawtooth';o2.type='square';ws.curve=this.dcurve;f.type='lowpass';f.Q.value=2.5;g.gain.value=0;
       o.connect(ws);o2.connect(ws);ws.connect(f);f.connect(g);g.connect(this.master);o.start();o2.start();this.eng={o,o2,f,g}}
     const e=this.eng;e.g.gain.setTargetAtTime(k<0?0:.085+.075*k,t,.09);if(k>=0){const hz=31+k*78;e.o.frequency.setTargetAtTime(hz,t,.07);e.o2.frequency.setTargetAtTime(hz*.5,t,.07);e.f.frequency.setTargetAtTime(330+k*950,t,.1)}},
-  shout(vol,pan){this.voice(vol,pan,false,2,1.5)},
   hitmark(head,kill){if(!this.ctx)return;const t=this.ctx.currentTime;this.tone(t,.05,'square',head?1900:1250,head?1500:900,.09);if(head)this.tone(t+.04,.09,'sine',2600,2300,.1);if(kill)this.tone(t+.06,.14,'sine',700,380,.16)},
   hurt(){if(!this.ctx)return;const t=this.ctx.currentTime;this.noise(t,.2,'lowpass',800,120,.6);this.tone(t,.22,'sine',100,42,.7)},
   growl(vol,pan){if(!this.ctx||vol<.02)return;const C=this.ctx,t=C.currentTime,dur=.5+Math.random()*.7,o=C.createOscillator();o.type='sawtooth';const f=58+Math.random()*50;
@@ -1075,7 +1099,7 @@ const WPN=[
   Object.assign(buildRifle(),{name:'VK-7 CARBINE',short:'CARBINE',auto:true,rpm:690,mag:30,res0:120,resMax:150,dmg:1,brute:1,spread:.01,adsSpread:.0012,bloom:.0022,rp:.0105,ry:.0042,adsFov:36,rel:2.3,hip:[.1,-.112,-.31],hrot:[.004,.012,-.03],sy:.089,adsZ:-.13,kick:1,snd:'rifle',loud:60}),
   Object.assign(buildSniper(),{name:'LR-90 SNIPER',short:'SNIPER',auto:false,scope:true,rpm:44,mag:5,res0:15,resMax:25,dmg:2,brute:4,spread:.11,adsSpread:0,bloom:0,rp:.045,ry:.008,adsFov:11,rel:3,hip:[.118,-.14,-.4],hrot:[.004,.012,-.03],sy:.088,adsZ:-.16,kick:2.4,snd:'sniper',loud:95}),
   Object.assign(buildPistol(),{name:'P9 SIDEARM',short:'SIDEARM',auto:false,rpm:420,mag:15,res0:60,resMax:75,dmg:1,brute:1,spread:.009,adsSpread:.0026,bloom:.004,rp:.019,ry:.006,adsFov:58,rel:1.7,hip:[.08,-.095,-.3],hrot:[.003,.01,-.02],sy:.043,adsZ:-.3,kick:1.5,snd:'pistol',loud:50})];
-WPN.push(Object.assign(buildSMG(),{name:'MK-5 SMG',short:'SMG',auto:true,rpm:900,mag:32,res0:128,resMax:160,dmg:1,brute:1,spread:.016,adsSpread:.006,bloom:.002,rp:.0075,ry:.005,adsFov:55,rel:1.9,hip:[.1,-.108,-.26],hrot:[.004,.012,-.03],sy:.0748,adsZ:-.18,kick:.8,snd:'pistol',loud:55}),
+WPN.push(Object.assign(buildSMG(),{name:'MK-5 SMG',short:'SMG',auto:true,rpm:900,mag:32,res0:128,resMax:160,dmg:1,brute:1,spread:.016,adsSpread:.006,bloom:.002,rp:.0075,ry:.005,adsFov:55,rel:1.9,hip:[.1,-.108,-.26],hrot:[.004,.012,-.03],sy:.0748,adsZ:-.18,kick:.8,snd:'smg',loud:55}),
   Object.assign(buildShotgun(),{name:'M12 SHOTGUN',short:'SHOTGUN',auto:false,pellets:8,rpm:72,mag:6,res0:24,resMax:36,dmg:1,brute:.4,spread:.055,adsSpread:.042,bloom:0,rp:.042,ry:.01,adsFov:60,rel:2.6,hip:[.1,-.112,-.3],hrot:[.004,.012,-.03],sy:.0505,adsZ:-.2,kick:2.2,snd:'shotgun',loud:78}),
   Object.assign(buildCrossbow(),{name:'RAVEN CROSSBOW',short:'CROSSBOW',auto:false,silent:true,rpm:40,mag:1,res0:14,resMax:20,dmg:2,brute:3,spread:.006,adsSpread:.0012,bloom:0,rp:.012,ry:.002,adsFov:44,rel:1.6,hip:[.1,-.115,-.3],hrot:[.004,.012,-.03],sy:.0625,adsZ:-.12,kick:.6,snd:'bow',loud:5}));
 const PRIM=[0,3,4,5],PRIMN=['CARBINE','SMG','SHOTGUN','CROSSBOW'],PRIMD=['Carbine. Accurate automatic with a red-dot sight.','SMG. Very fast fire and light recoil, but wide spread at range.','Pump shotgun. Eight pellets a shot; devastating close, useless far.','Crossbow. Silent, one bolt kills, slow to reload.'];
@@ -1407,7 +1431,7 @@ function spawnEnemy(type,x,z,giant=false){
   if(thermal)for(const m of e.meshes)m.material=hotMat;
   if(type==='zombie'){e.hp=2;const r=Math.random();if(!giant)e.kind=r<.5?0:r<.82?1:2;
     e.speed=giant?3.3:e.kind===0?2.1+Math.random()*.8:e.kind===1?3+Math.random()*.9:5.2+Math.random()*.8+Math.min(.8,w*.08)}
-  else Object.assign(e,{hp:2,speed:3.9,limp:1,tilt:0,st:'patrol',aware:0,tag:-1,vip:false,reserve:0,indoor:null,tower:null,ty0:0,chat:1+Math.random()*7,lky:0,gy3:0,homeX:x,homeZ:z,gx:x,gz:z,gd:0,wait:1+Math.random()*3,lkx:x,lkz:z,seenT:-99,heard:time,searchT:0,los:false,losT:Math.random()*.3,react:.6,burst:0,shotT:0,pause:.5+Math.random(),strS:0,strT:0,range:34+Math.random()*40,flashT:0});
+  else Object.assign(e,{hp:2,speed:3.9,limp:1,tilt:0,st:'patrol',pst:'patrol',hm:false,vp:.86+Math.random()*.24,aware:0,tag:-1,vip:false,reserve:0,indoor:null,tower:null,ty0:0,chat:1+Math.random()*7,lky:0,gy3:0,homeX:x,homeZ:z,gx:x,gz:z,gd:0,wait:1+Math.random()*3,lkx:x,lkz:z,seenT:-99,heard:time,searchT:0,los:false,losT:Math.random()*.3,react:.6,burst:0,shotT:0,pause:.5+Math.random(),strS:0,strT:0,range:34+Math.random()*40,flashT:0});
   if(e.helmet){for(const m of e.helmet)m.visible=true;e.beret.visible=false}if(e.tb){e.root.remove(e.tb);e.tb=null}
   e.hy=e.y+1.65*sc;e.root.position.set(x,e.y,z);e.root.rotation.y=e.yaw;scene.add(e.root);enemies.push(e);aliveN++;return e}
 function clearEnemies(){for(const e of enemies){scene.remove(e.root);pool[e.type].push(e)}enemies.length=0;aliveN=0}
@@ -1450,6 +1474,7 @@ function swatShoot(e,dist){
     const cp=camera.position,vx=cp.x-ox,vy=cp.y-oy,vz=cp.z-oz,tc=vx*dx+vy*dy+vz*dz;if(tc>0&&tc<tm&&Math.hypot(vx-dx*tc,vy-dy*tc,vz-dz*tc)<1.5)AU.whizz(pan)}
   tracer(_O.set(ox,oy,oz),_D.set(dx,dy,dz),tm,300,.75);e.flash.visible=true;e.flashT=.05;e.flash.rotation.z=Math.random()*6.28;AU.shot(e.tower?'sniper':'rifle',.75,pan*.8,dist)}
 function engage(e){e.st='combat';e.indoor=null;e.los=true;e.lkx=P.x;e.lkz=P.z;e.lky=P.y;e.seenT=time;e.react=0;e.burst=e.tower?1:3+(Math.random()*3|0);e.shotT=.03+Math.random()*.05;e.aware=1}   // no hesitation: the first burst leaves the moment they recognise you
+let hmT=-9;
 function toSearch(e,x,z){e.st='search';e.indoor=null;e.lkx=x;e.lkz=z;e.lky=Math.hypot(x-P.x,z-P.z)<3?P.y:heightAt(x,z);e.seenT=time;e.searchT=0}
 function swatThink(e,dist,fx,fz,dt,active){
   const cr=P.crouch>.5,cb=e.st==='combat',eyeY=e.y+1.5-.4*e.cr;
@@ -1467,7 +1492,7 @@ function swatThink(e,dist,fx,fz,dt,active){
         if(L<1.6||!rayWorld(e.x,ey,e.z,dx/L,dy/L,dz/L,L-1.3)){toSearch(e,P.x,P.z);feedOnce('A GUARD SAW YOUR LASER')}}}
     if(sees){if(cb){e.lkx=P.x;e.lkz=P.z;e.lky=P.y;e.seenT=time}
       else{e.aware+=tick*(inBeam?3.5:1)*(2.1+1.4*lvK())/((.5+dist/24)*(cr?1.8:1)*(P.hs<.6?1.35:1));   // it takes time to be recognised: longer when far, crouched or still
-        if(e.aware>=1){engage(e);G.spotted=true;feedOnce('YOU HAVE BEEN SPOTTED');AU.shout(1.3/(1+dist*.035),panOf(e.x,e.z));
+        if(e.aware>=1){engage(e);G.spotted=true;feedOnce('YOU HAVE BEEN SPOTTED');AU.say('hey',1.6*Math.pow(Math.max(0,1-dist/90),1.2),panOf(e.x,e.z),e.vp);
           for(const o of enemies)if(o!==e&&o.alive&&o.type==='swat'&&o.st==='patrol'&&Math.hypot(o.x-e.x,o.z-e.z)<38+34*lvK())toSearch(o,P.x,P.z)}}}
     else if(cb){if(time-e.seenT>1.6){e.st='search';e.searchT=0;e.aware=.6}}
     else e.aware=Math.max(0,e.aware-tick*.4)}
@@ -1475,6 +1500,8 @@ function swatThink(e,dist,fx,fz,dt,active){
   if(e.st==='patrol'&&active&&!cr&&P.ground&&P.hs>3.2&&dist<(P.sprint?15:7.5))toSearch(e,P.x,P.z);
   if(noiseT>e.heard){e.heard=noiseT;if(e.st==='patrol'&&Math.hypot(noiseX-e.x,noiseZ-e.z)<noiseR)toSearch(e,noiseX,noiseZ)}
   e.chat-=dt;if(e.chat<=0){e.chat=4+Math.random()*8;if(e.st==='patrol'&&active&&dist<7.62)AU.voice(.75*Math.pow(1-dist/7.62,1.3),panOf(e.x,e.z),Math.random()<.45)}
+  if(e.st==='search'&&e.pst==='patrol'||e.st==='patrol'&&e.aware>.3&&!e.hm){e.hm=true;if(time-hmT>.6&&dist<55){hmT=time;AU.say('hmm',1.4*Math.pow(1-dist/55,1.2),panOf(e.x,e.z),e.vp)}}
+  if(e.st==='patrol'&&e.aware<.05)e.hm=false;e.pst=e.st;
   e.gy3=e.st==='patrol'?e.y:e.lky;
   if(e.st==='patrol'&&!e.tower){e.searchT+=dt;if(e.gd<1.6||e.searchT>26){e.wait-=dt;if(e.wait<=0||e.searchT>26){e.wait=2+Math.random()*4;e.searchT=0;
       if(e.indoor){const L=e.indoor,q=L.wp((Math.random()-.5)*(L.w-3.2),(Math.random()-.5)*(L.d-3.2));e.gx=q[0];e.gz=q[1];e.gd=9}
