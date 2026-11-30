@@ -999,7 +999,20 @@ const AU={ctx:null,rk:1,rain(k){this.rk=k;if(this.rg){this.rg[0].gain.value=.055
   glass(vol,pan){if(!this.ctx)return;const t=this.ctx.currentTime;this.noise(t,.09,'highpass',5200,3200,.5*vol,.8,pan,.2);for(let i=0;i<5;i++)this.tone(t+.02+i*.035,.06,'sine',2600+Math.random()*3200,2000,.08*vol,pan,.2)},
   cricket(){if(!this.ctx)return;const t=this.ctx.currentTime,f=3900+Math.random()*900,p=Math.random()*2-1,v=.012+Math.random()*.022;for(let i=0;i<3;i++)this.tone(t+i*.055,.035,'sine',f,f*.98,v,p)},
   owl(){if(!this.ctx)return;const t=this.ctx.currentTime,p=Math.random()*2-1;this.tone(t,.32,'sine',345,305,.07,p,.8);this.tone(t+.5,.5,'sine',320,270,.08,p,.8)},
-  boom(vol,pan){if(!this.ctx)return;const t=this.ctx.currentTime;this.noise(t,.9,'lowpass',2400,60,1.8*vol,.6,pan,1.2);this.tone(t,.5,'sine',90,24,1.6*vol,pan,.6);this.noise(t,.08,'highpass',1800,900,.6*vol,.7,pan,.3)},
+  // explosions are rendered into samples too: shock crack, a deep pressure thump, a churning mid-range body, falling debris, then a long rumble rolling away
+  mkBoom(big){const C=this.ctx,sr=C.sampleRate,len=big?4.6:3.4,n=Math.floor(sr*len),b=C.createBuffer(2,n,sr),m=new Float32Array(n),k=big?1:.8;let l1=0,l2=0,ph=0,ph2=0;
+    for(let i=0;i<n;i++){const t=i/sr,w=Math.random()*2-1;l1+=(w-l1)*.3;l2+=(w-l2)*(.045+.05*Math.exp(-t/.2));ph+=6.2832*((big?24:30)+(big?70:95)*Math.exp(-t/.07))/sr;ph2+=6.2832*(big?43:55)/sr;
+      m[i]=w*1.3*Math.exp(-t/.004)+(t<.002?1.6*(1-t/.001):0)+l1*1.5*Math.exp(-t/.03)+l2*5*k*Math.exp(-t/(big?.5:.34))*(1+.5*Math.sin(t*(big?31:43)))+Math.sin(ph)*1.5*k*Math.exp(-t/(big?.55:.36))+Math.sin(ph2)*.35*k*Math.exp(-t/.9)*(1-Math.exp(-t/.08))}
+    for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let l3=0,l4=0,deb=0,dl=0;const e1=Math.floor(sr*(.11+ch*.013)),e2=Math.floor(sr*(.27-ch*.02));
+      for(let i=0;i<n;i++){const t=i/sr,w=Math.random()*2-1;l3+=(w-l3)*(.012+.03*Math.exp(-t/.6));l4+=(l3-l4)*.4;
+        if(t>.12&&t<(big?2.4:1.6)&&Math.random()<(big?.0016:.001)*Math.exp(-t/.9))deb=(.25+Math.random()*.5)*(Math.random()<.5?1:-1);deb*=.9965;dl+=(deb*w-dl)*.35;   // bits of debris pattering down
+        let x=m[i]+l4*9*k*Math.exp(-t/(big?1.5:1))*(1-Math.exp(-t/.05))+dl*.9;if(i>=e1)x+=m[i-e1]*.3;if(i>=e2)x-=m[i-e2]*.2;
+        d[i]=Math.tanh(x*(big?2.4:2))*Math.min(1,(n-i)/(sr*.3))}}
+    return b},
+  boom(vol,pan=0,dist=0,big){if(!this.ctx)return;const C=this.ctx,t=C.currentTime+Math.min(.6,dist/340);if(!this.bb)this.bb=[this.mkBoom(false),this.mkBoom(true)];
+    const src=C.createBufferSource(),f=C.createBiquadFilter(),g=C.createGain();src.buffer=this.bb[big?1:0];src.playbackRate.value=.94+Math.random()*.12;f.type='lowpass';f.Q.value=.3;f.frequency.value=Math.max(260,15000/(1+dist*.09));g.gain.value=Math.min(1.5,vol*(big?1.7:1.35));
+    src.connect(f);f.connect(g);this.sendE=.45;this.out(g,pan,.7);this.sendE=0;src.start(t);
+    if(dist<16){const v=(1-dist/16)*(big?1:.7);this.tone(t+.05,2.6,'sine',3700,3650,.035*v);this.tone(t+.05,1.8,'sine',5100,5060,.014*v)}},   // ears ring after a close one
   init(){if(this.ctx){this.ctx.resume();return}
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const C=this.ctx=new AC();
     this.master=C.createGain();this.master.gain.value=.85;const comp=C.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=5;this.master.connect(comp);comp.connect(C.destination);
@@ -1011,7 +1024,7 @@ const AU={ctx:null,rk:1,rain(k){this.rk=k;if(this.rg){this.rg[0].gain.value=.055
       this.echo.connect(d1);d1.connect(lp);lp.connect(eg);eg.connect(this.master);lp.connect(fb);fb.connect(d1);const cv=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;cv[i]=Math.tanh(x*3)}this.dcurve=cv}
     const loop=(type,f,q,vol)=>{const s=C.createBufferSource();s.buffer=nb;s.loop=true;const fl=C.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=C.createGain();g.gain.value=vol;s.connect(fl);fl.connect(g);g.connect(this.master);s.start();return g};
     this.rg=[loop('bandpass',2600,.35,.055),loop('highpass',6000,.5,.012)];this.rain(this.rk);
-    const wg=loop('lowpass',240,.6,.1),lfo=C.createOscillator(),lg=C.createGain();lfo.frequency.value=.11;lg.gain.value=.06;lfo.connect(lg);lg.connect(wg.gain);lfo.start()},
+    const wg=loop('lowpass',240,.6,.1),lfo=C.createOscillator(),lg=C.createGain();lfo.frequency.value=.11;lg.gain.value=.06;lfo.connect(lg);lg.connect(wg.gain);lfo.start();setTimeout(()=>{if(!this.sb)this.mkShots();if(!this.bb)this.bb=[this.mkBoom(false),this.mkBoom(true)]},60)},
   out(n,pan,rev){const C=this.ctx;if(pan){const p=C.createStereoPanner();p.pan.value=clamp(pan,-1,1);n.connect(p);n=p}n.connect(this.master);if(this.sendE){const g=C.createGain();g.gain.value=this.sendE;n.connect(g);g.connect(this.echo)}if(rev){const g=C.createGain();g.gain.value=rev;n.connect(g);g.connect(this.rev)}},
   noise(t,dur,type,f0,f1,vol,q=.8,pan=0,rev=0){const C=this.ctx,s=C.createBufferSource();s.buffer=this.nb;s.loop=true;const f=C.createBiquadFilter();f.type=type;f.Q.value=q;
     f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);const g=C.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
@@ -1032,14 +1045,17 @@ const AU={ctx:null,rk:1,rain(k){this.rk=k;if(this.rg){this.rg[0].gain.value=.055
   mkShots(){const P=(len,crack,a1,blast,bt,a2,body,dt,f0,f1,ft,thump,tt,a3,tail,lt,drive)=>this.mkShot({len,crack,a1,blast,bt,a2,body,dt,f0,f1,ft,thump,tt,a3,tail,lt,drive});
     this.sb={rifle:P(1.5,1,.55,.9,.012,.09,.8,.055,170,48,.025,.9,.09,.22,.5,.36,1.7),sniper:P(2.3,1.1,.5,1,.016,.06,1.1,.09,150,38,.035,1.25,.14,.2,.7,.62,2.1),
       pistol:P(.9,.95,.7,.8,.008,.14,.6,.032,240,70,.015,.55,.05,.26,.3,.2,1.5),smg:P(1,.9,.65,.8,.009,.12,.7,.04,215,62,.018,.65,.06,.25,.35,.24,1.55),
-      shotgun:P(2.1,.7,.4,1.1,.02,.05,1.45,.12,130,36,.04,1.3,.16,.18,.7,.55,2.3)}},
+      shotgun:P(2.1,.7,.4,1.1,.02,.05,1.45,.12,130,36,.04,1.3,.16,.18,.7,.55,2.3)};
+    this.ss={rifle:P(.7,.2,.2,.55,.011,.055,1,.034,125,58,.02,.6,.05,.1,.12,.13,1.25),sniper:P(.9,.24,.17,.65,.014,.04,1.25,.05,105,46,.028,.85,.07,.09,.16,.2,1.4),pistol:P(.5,.1,.24,.45,.008,.07,.8,.024,160,72,.014,.4,.035,.12,.08,.09,1.15)}},
   heli(v,r=1){if(!this.ctx||(v<=0&&!this.hl))return;const C=this.ctx,t=C.currentTime;
     if(!this.hl){const s=C.createBufferSource(),f=C.createBiquadFilter(),am=C.createGain(),lfo=C.createOscillator(),lg=C.createGain(),o=C.createOscillator(),og=C.createGain(),wh=C.createBufferSource(),wf=C.createBiquadFilter(),wg=C.createGain(),g=C.createGain();
       s.buffer=wh.buffer=this.nb;s.loop=wh.loop=true;f.type='lowpass';f.frequency.value=440;am.gain.value=.5;lfo.type='sawtooth';lfo.frequency.value=13;lg.gain.value=.5;o.type='sawtooth';o.frequency.value=52;og.gain.value=.22;wf.type='bandpass';wf.frequency.value=2600;wf.Q.value=6;wg.gain.value=.045;g.gain.value=0;
       lfo.connect(lg);lg.connect(am.gain);s.connect(f);f.connect(am);o.connect(og);og.connect(am);am.connect(g);wh.connect(wf);wf.connect(wg);wg.connect(g);g.connect(this.master);s.start();wh.start(0,.7);lfo.start();o.start();this.hl={g,lfo,o,wf}}
     const h=this.hl;h.g.gain.setTargetAtTime(Math.max(0,v),t,.15);h.lfo.frequency.setTargetAtTime(13*r,t,.2);h.o.frequency.setTargetAtTime(52*r,t,.2);h.wf.frequency.setTargetAtTime(2600*r,t,.2)},
   shot(kind,vol=1,pan=0,dist=0,sup){if(!this.ctx)return;const C=this.ctx,t=C.currentTime+Math.min(.45,dist/340),a=vol/(1+dist*.04);
-    if(sup){const p=kind==='sniper'?.7:kind==='pistol'?1.25:kind==='smg'?1.15:1;this.tone(t,.085/p,'triangle',1500*p,260*p,.34*a,pan,.12);this.noise(t,.07,'bandpass',2400*p,700,.42*a,1.2,pan,.1);this.noise(t,.16,'lowpass',700,160,.26*a,.7,pan,.15);this.noise(t+.035,.03,'bandpass',3200,2200,.15*a,4,pan);return}
+    if(sup){if(!this.sb)this.mkShots();const src=C.createBufferSource(),f=C.createBiquadFilter(),g=C.createGain(),k2=kind==='sniper'?'sniper':kind==='pistol'||kind==='smg'?'pistol':'rifle';src.buffer=this.ss[k2];src.playbackRate.value=(.95+Math.random()*.1)*(kind==='smg'?1.08:1);
+      f.type='lowpass';f.Q.value=.5;f.frequency.value=(kind==='sniper'?2300:3000)/(1+dist*.05);g.gain.value=a*(kind==='sniper'?.85:kind==='rifle'?.7:.55);src.connect(f);f.connect(g);this.out(g,pan,.14);src.start(t);
+      this.noise(t+.004,.11,'bandpass',1700,650,.1*a,.9,pan);if(!dist){this.noise(t+.045,.03,'bandpass',2900,1900,.13,3.5);this.tone(t+.045,.03,'square',560,380,.03);if(this.inside)this.noise(t+.01,.14,'bandpass',420,200,.14,.8,0,.6)}return}
     if(!this.sb)this.mkShots();const src=C.createBufferSource(),f=C.createBiquadFilter(),g=C.createGain();src.buffer=this.sb[kind]||this.sb.rifle;src.playbackRate.value=(.955+Math.random()*.09)*(dist>70?.9:1);
     f.type='lowpass';f.Q.value=.3;f.frequency.value=dist?Math.max(420,10500/(1+dist*.075)):17000;g.gain.value=a*(kind==='pistol'||kind==='smg'?.8:kind==='rifle'?.9:1.05);
     src.connect(f);f.connect(g);this.sendE=dist?.3:.5;this.out(g,pan,dist?.6:.3);this.sendE=0;src.start(t);
@@ -1390,7 +1406,7 @@ function explode(x,y,z,big){const R0=big?13:7.5;
   for(let i=0;i<34;i++){const a=Math.random()*6.283,sp=1+Math.random()*5;puff(x,y+.3,z,Math.sin(a)*sp,1+Math.random()*4,Math.cos(a)*sp,1.6+Math.random()*1.6,.7+Math.random()*.6,.16,.15,.14,.5,-.4,1.2,1.6)}
   for(let i=0;i<30;i++){const a=Math.random()*6.283,sp=3+Math.random()*9;puff(x,y+.1,z,Math.sin(a)*sp,3+Math.random()*8,Math.cos(a)*sp,.7+Math.random()*.6,.07,.2,.15,.1,1,14,.4)}
   xLight.position.set(x,y+1.2,z);xLight.intensity=big?1400:700;decal(x,heightAt(x,z),z,0,1,0,big?5:3);
-  const dp=Math.hypot(x-P.x,y-P.y-1,z-P.z);AU.boom(1/(1+dp*.04),panOf(x,z));P.shake=Math.min(1,P.shake+1.6/(1+dp*.12));noiseT=time;noiseX=x;noiseZ=z;noiseR=120;
+  const dp=Math.hypot(x-P.x,y-P.y-1,z-P.z);AU.boom(1/(1+dp*.035),panOf(x,z),dp,big);P.shake=Math.min(1,P.shake+1.6/(1+dp*.12));noiseT=time;noiseX=x;noiseZ=z;noiseR=120;
   if(dp<R0)hurtPlayer(75*(1-dp/R0),x,z);for(const b of COVER)if(b.hp>0&&Math.hypot(b.x-x,b.z-z)<R0*.8+b.rad)hitCover(b,9);
   for(const e of enemies.slice()){if(!e.alive)continue;const d=Math.hypot(e.x-x,e.y+.9-y,e.z-z);if(d>R0+e.rad)continue;const l=Math.hypot(e.x-x,e.z-z)||1;
     hitEnemy(e,false,{dmg:d<R0*.62?2:1,brute:Math.ceil(8*(1-d/(R0+2)))},e.x,e.y+1,e.z,{x:(e.x-x)/l,y:0,z:(e.z-z)/l},3)}}
