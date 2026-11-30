@@ -144,7 +144,7 @@ kbd{font:inherit;font-weight:600;font-size:13px;min-width:26px;text-align:center
   <div id="scope"><i></i></div><div id="thermal" class="hide"><span>THERMAL IMAGER</span><em>E — ZOOM &nbsp; 4 — OFF</em></div>
   <div id="objm"></div><div id="inv"></div>
   <canvas id="mini" width="300" height="300"></canvas><canvas id="map" width="760" height="760"></canvas>
-  <div id="ctl"><div><kbd>M</kbd> MAP</div><div><kbd>Q</kbd><kbd>C</kbd> LEAN</div><div><kbd>V</kbd> QUAD BIKE</div><div><kbd>T</kbd> TIME / WEATHER <b id="ctlW">STORM</b></div><div><kbd>F</kbd> HEADLAMP <b id="ctlF">OFF</b></div><div id="ctlVrow" class="hide">YOU ARE <b id="ctlV">IN THE DARK</b></div></div>
+  <div id="ctl"><div><kbd>M</kbd> MAP</div><div><kbd>Q</kbd><kbd>C</kbd> LEAN</div><div><kbd>V</kbd> QUAD BIKE</div><div><kbd>T</kbd> TIME / WEATHER <b id="ctlW">STORM</b></div><div><kbd>F</kbd> HEADLAMP <b id="ctlF">OFF</b></div><div><kbd>N</kbd> SOUND <b id="ctlS">ON</b></div><div id="ctlVrow" class="hide">YOU ARE <b id="ctlV">IN THE DARK</b></div></div>
   <canvas id="compass" width="640" height="56"></canvas>
   <div id="score"><div class="lbl">SCORE</div><b id="scoreN">0</b></div>
   <div id="vitals"><div class="lbl">VITALS</div><div class="row"><b id="hpN">100</b><div id="hpBar"></div></div></div>
@@ -183,6 +183,7 @@ kbd{font:inherit;font-weight:600;font-size:13px;min-width:26px;text-align:center
       <div><kbd>Q</kbd><kbd>C</kbd> LEAN</div>
       <div><kbd>M</kbd> MAP</div>
       <div><kbd>V</kbd> QUAD BIKE</div>
+      <div><kbd>N</kbd> MUTE</div>
       <div><kbd>ESC</kbd> PAUSE</div>
     </div>
     <div class="foot"><span><button class="btn" id="lockerBtn" style="border-color:var(--amber);color:var(--amber)">LOCKER</button> <button class="btn" id="gfx">GRAPHICS: HIGH</button> <button class="btn" id="sens">MOUSE: NORMAL</button></span><span class="note">CLICK A MODE TO DEPLOY &middot; KEYBOARD + MOUSE</span></div>
@@ -1065,7 +1066,7 @@ function updateTracers(dt){for(const t of tracers){if(!t.live)continue;t.s+=t.sp
 /* ================================================================
    Audio (all synthesised)
    ================================================================ */
-const AU={ctx:null,rk:1,rain(k){this.rk=k;if(this.rg){this.rg[0].gain.value=.055*k;this.rg[1].gain.value=.012*k}},
+const AU={ctx:null,rk:1,muted:false,mute(m){this.muted=m;try{localStorage.setItem('grimwald.mute',m?'1':'0')}catch(e){}if(this.ctx)this.master.gain.setTargetAtTime(m?0:.85,this.ctx.currentTime,.03)},rain(k){this.rk=k;if(this.rg){this.rg[0].gain.value=.055*k;this.rg[1].gain.value=.012*k}},
   splash(){if(!this.ctx)return;const t=this.ctx.currentTime;this.noise(t,.22,'bandpass',1400,500,.2,.7);this.noise(t+.04,.16,'highpass',3000,1800,.07)},
   bow(){if(!this.ctx)return;const t=this.ctx.currentTime;this.tone(t,.16,'triangle',240,85,.3);this.noise(t,.12,'highpass',2400,900,.12);this.noise(t,.04,'bandpass',900,500,.2,2)},
   crack(vol,pan){if(!this.ctx)return;const t=this.ctx.currentTime;this.noise(t,.16,'bandpass',1400,400,.6*vol,.8,pan,.2);this.noise(t+.02,.3,'lowpass',700,150,.4*vol,.7,pan);for(let i=0;i<4;i++)this.noise(t+.05+i*.05,.04,'bandpass',2200+Math.random()*1500,1200,.12*vol,3,pan)},
@@ -1088,7 +1089,7 @@ const AU={ctx:null,rk:1,rain(k){this.rk=k;if(this.rg){this.rg[0].gain.value=.055
     if(dist<16){const v=(1-dist/16)*(big?1:.7);this.tone(t+.05,2.6,'sine',3700,3650,.035*v);this.tone(t+.05,1.8,'sine',5100,5060,.014*v)}},   // ears ring after a close one
   init(){if(this.ctx){this.ctx.resume();return}
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const C=this.ctx=new AC();
-    this.master=C.createGain();this.master.gain.value=.85;const comp=C.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=5;this.master.connect(comp);comp.connect(C.destination);
+    this.master=C.createGain();this.master.gain.value=this.muted?0:.85;const comp=C.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=5;this.master.connect(comp);comp.connect(C.destination);
     const nb=this.nb=C.createBuffer(1,C.sampleRate*2,C.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     const len=Math.floor(C.sampleRate*1.9),ib=C.createBuffer(2,len,C.sampleRate);
     for(let ch=0;ch<2;ch++){const a=ib.getChannelData(ch);let lp=0;for(let i=0;i<len;i++){const t=i/len;lp+=((Math.random()*2-1)-lp)*(.5-t*.42);a[i]=lp*Math.pow(1-t,3)*(i<300?i/300:1)*2.2}}
@@ -1202,6 +1203,8 @@ const AU={ctx:null,rk:1,rain(k){this.rk=k;if(this.rg){this.rg[0].gain.value=.055
   whizz(pan){if(!this.ctx)return;const t=this.ctx.currentTime;this.noise(t,.03,'highpass',4600,2600,.5,.7,pan);this.noise(t+.008,.24,'bandpass',2800,480,.34,5,pan);this.tone(t+.008,.2,'sawtooth',1500,360,.03,pan)},
   thud(vol=.4,pan=0){if(!this.ctx)return;const t=this.ctx.currentTime;this.noise(t,.2,'lowpass',260,60,vol,.8,pan);this.tone(t,.12,'sine',80,40,vol*.8,pan)},
   pickup(){if(!this.ctx)return;const t=this.ctx.currentTime;this.click(.3,1800);this.tone(t+.05,.09,'sine',660,660,.14);this.tone(t+.13,.14,'sine',990,990,.14)}};
+
+try{AU.muted=localStorage.getItem('grimwald.mute')==='1'}catch(e){}
 
 /* ================================================================
    First-person weapons
@@ -1376,7 +1379,7 @@ let cur=0,wState='ready',wT=0,wEv=0,fireCd=0,semi=false,kick=0,kickR=0,bloomS=0,
 const lvK=()=>G.mode==='zombies'?0:Math.min(1,(G.level-1)/19);
 const G={state:'load',mode:'zombies',level:1,cfg:{},tl:0,wk:[0,0,0,0,0,0,0,0],wave:0,toSpawn:0,total:0,giant:false,spawnT:0,inter:0,score:0,kills:0,heads:0,hurtFx:0};
 let time=0;
-addEventListener('keydown',e=>{const k=e.code;if(G.state==='playing'&&/^(Space|Key[WASDERTFQCVM]|Digit|Shift|Tab|Arrow)/.test(k))e.preventDefault();if(e.repeat)return;keys[k]=true;if(G.state!=='playing')return;
+addEventListener('keydown',e=>{const k=e.code;if(G.state==='playing'&&/^(Space|Key[WASDERTFQCVMN]|Digit|Shift|Tab|Arrow)/.test(k))e.preventDefault();if(e.repeat)return;keys[k]=true;if(k==='KeyN'){AU.mute(!AU.muted);if(G.state==='playing')feed(AU.muted?'SOUND OFF':'SOUND ON')}if(G.state!=='playing')return;
   if(k==='KeyW'){const t=e.timeStamp;if(t-lastW<350&&!(keys.ShiftLeft||keys.ShiftRight))P.sprint=true;lastW=t}
   else if(k==='Space')P.jumpQ=.16;else if(k==='KeyE'){P.ads=!P.ads;if(P.ads)P.sprint=false}
   else if(k==='KeyR')startReload();else if(/^Digit[1-6]$/.test(k))selectSlot(+k[5]-1);else if(k==='KeyT')setWeather(wxI+1);else if(k==='KeyF'){torchOn=!torchOn;AU.click(.22,1900)}else if(k==='KeyV')toggleRide();else if(k==='KeyM'){mapOn=!mapOn;$('map').style.display=mapOn?'block':'none';mapT=0;AU.rustle(.7)}else if((k==='Escape'||k==='KeyP')&&!locked)pauseGame()});
@@ -1995,7 +1998,7 @@ function updateHud(dt){
     const dx=a.sx-P.x,dz=a.sz-P.z,rel=Math.atan2(dx*Math.cos(P.yaw)-dz*Math.sin(P.yaw),-dx*Math.sin(P.yaw)-dz*Math.cos(P.yaw));a.d.style.transform=`rotate(${rel}rad)`;a.d.style.opacity=Math.min(1,a.t*1.4)}
   drawCompass();
   if(G.mode!=='zombies'){let aw=0,cb=false;for(const e of enemies)if(e.alive&&e.type==='swat'){if(e.st==='combat')cb=true;else if(e.aware>aw)aw=e.aware}const sp=$('spot');const hid=!cb&&aw<=.02&&P.crouch>.5&&inTall(P.x,P.z);sp.style.opacity=cb||aw>.02||hid?1:0;sp.firstChild.style.setProperty('--w',(cb?100:aw*100).toFixed(0)+'%');sp.firstChild.style.setProperty('--c',cb?'#e0283c':aw>.6?'#e8a33d':'#ebe8df');setTxt('spotT',cb?'DETECTED':hid?'CONCEALED IN GRASS':'BEING WATCHED')}
-  setTxt('ctlW',WX[wxI].n);setTxt('ctlF',torchOn?'ON':'OFF');{const ni=!!WX[wxI].night;if(hud.vr!==ni){hud.vr=ni;show('ctlVrow',ni)}if(ni){const l=torchOn?2:Math.max(litAt(P.x,P.z),lodgeOf(P.x,P.z)?1:0);setTxt('ctlV',l>=2?'LIT BY YOUR HEADLAMP':l>.25?'IN THE LIGHT':'IN THE DARK')}}
+  setTxt('ctlW',WX[wxI].n);setTxt('ctlF',torchOn?'ON':'OFF');setTxt('ctlS',AU.muted?'OFF':'ON');{const ni=!!WX[wxI].night;if(hud.vr!==ni){hud.vr=ni;show('ctlVrow',ni)}if(ni){const l=torchOn?2:Math.max(litAt(P.x,P.z),lodgeOf(P.x,P.z)?1:0);setTxt('ctlV',l>=2?'LIT BY YOUR HEADLAMP':l>.25?'IN THE LIGHT':'IN THE DARK')}}
   miniT-=dt;if(miniT<=0){miniT=.2;drawMap($('mini'),P.x,P.z,85,false)}if(mapOn){mapT-=dt;if(mapT<=0){mapT=.2;drawMap($('map'),MAP?FX:0,0,MAP?FHW+16:MAPR+14,true)}}
   let hint='';if(!P.ride)for(const q of QUADS)if(Math.hypot(q.x-P.x,q.z-P.z)<3.4&&Math.abs(q.y-P.y)<2){hint='V — RIDE QUAD BIKE';break}
   for(const c of crates){const dx=c.x-P.x,dz=c.z-P.z,d=Math.hypot(dx,dz);let show=false;
