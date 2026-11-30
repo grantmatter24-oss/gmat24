@@ -87,6 +87,8 @@ body.play,body.play *{cursor:none}
 .lv small{display:block;font-size:9px;letter-spacing:.06em;font-weight:600;opacity:.75;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lv:hover,.lv:focus-visible{border-color:var(--amber);color:var(--amber)}.lv.lock{opacity:.3;cursor:not-allowed}.lv.fac{background:rgba(34,30,26,.72);border-style:dashed}.lv.trop{background:rgba(18,40,38,.72);border-style:dotted}.lv.stat{background:rgba(40,46,54,.78);border-style:double;border-width:3px}.lv.done{border-color:rgba(232,163,61,.6)}
 @media (max-width:760px){#levels{grid-template-columns:repeat(5,1fr)}}
+#navA{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);text-align:center;font-size:13px;letter-spacing:.16em;font-weight:700;color:var(--amber);display:none;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#navA i{display:block;width:34px;height:34px;margin:0 auto 3px;background:var(--amber);clip-path:polygon(50% 0,90% 100%,50% 74%,10% 100%);filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
 #spot{position:absolute;left:50%;top:70px;transform:translateX(-50%);width:160px;text-align:center;font-size:11px;letter-spacing:.3em;font-weight:600;opacity:0;transition:opacity .2s}
 #spot i{display:block;height:4px;background:rgba(235,232,223,.22);margin-bottom:5px;position:relative;overflow:hidden}
 #spot i:after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w,0%);background:var(--c,#ebe8df)}
@@ -143,7 +145,7 @@ kbd{font:inherit;font-weight:600;font-size:13px;min-width:26px;text-align:center
     <div id="objSub"><span id="lblW">WAVE</span><b id="waveN">01</b><span>HOSTILES</span><b id="hostN">00</b><span id="lblT" class="hide">TIME</span><b id="timeN" class="hide"></b></div></div>
   <div id="spot"><i></i><span id="spotT">BEING WATCHED</span></div>
   <div id="scope"><i></i></div><div id="thermal" class="hide"><span>THERMAL IMAGER</span><em>E — ZOOM &nbsp; 4 — OFF</em></div>
-  <div id="objm"></div><div id="inv"></div>
+  <div id="objm"></div><div id="navA"><i></i><span></span></div><div id="inv"></div>
   <canvas id="mini" width="300" height="300"></canvas><canvas id="map" width="760" height="760"></canvas>
   <div id="ctl"><div><kbd>M</kbd> MAP</div><div><kbd>Q</kbd><kbd>C</kbd> LEAN</div><div><kbd>X</kbd> KNIFE</div><div><kbd>V</kbd> QUAD BIKE</div><div><kbd>T</kbd> TIME / WEATHER <b id="ctlW">STORM</b></div><div><kbd>F</kbd> HEADLAMP <b id="ctlF">OFF</b></div><div><kbd>N</kbd> SOUND <b id="ctlS">ON</b></div><div id="ctlVrow" class="hide">YOU ARE <b id="ctlV">IN THE DARK</b></div></div>
   <canvas id="compass" width="640" height="56"></canvas>
@@ -757,7 +759,7 @@ LODGES.forEach(buildLodge);
    (raid levels 21-30), built far east of the forest and fogged off from it
    ================================================================ */
 const FB=[],FCON=[],FTOW=[],FTANK=[],FHW=132,FHD=108,FSTARTS=[[0,98],[-122,4],[124,-62],[30,-100]];
-const FPOSTS=[],RB=[],RTANK=[],RHW=105,RHD=90,PWR={off:false,x:RX-88,y:FY+1.4,z:-68.6,led:null},MSN={td:0,camW:0,heli:null},RCP=[[-98,80,0],[-80,-58,0],[-56,20,0],[-34,-12,0],[-18,-12,0],[2,-17,4.4],[14,-10,4.4]];let RNAV=null,GLASS=true;
+const FPOSTS=[],RB=[],RTANK=[],RHW=105,RHD=90,PWR={off:false,x:RX-88,y:FY+1.4,z:-68.6,led:null},MSN={td:0,camW:0,heli:null},RCP=[[-98,80,0],[-80,-58,0],[-58,26,0],[-46,-14,0],[-22,-14,0],[3,-24,4.4],[15,-12,8.8]];let RNAV=null,GLASS=true;
 const SB=[],SCON=[],STOW=[],STANK=[],SPOSTS=[],SHW=120,SHD=100,SSTARTS=[[0,88],[-106,10],[104,-20],[-30,-88]];let SNAV=null;
 const TB=[],TCON=[],TTOW=[],TTANK=[],TWALL=[],TPOSTS=[],THW=140,THD=112,TSTARTS=[[0,104],[-132,40],[130,60],[-60,-104]],TPATH=[[0,104,-40,40],[-40,40,-80,18],[-40,40,-30,-36],[-30,-36,-90,-46],[-40,40,62,4],[62,4,62,-22],[-40,40,-88,62],[0,104,10,90],[-30,-36,62,4]];
 const NC=1.25;let NX0=0,NZ0=0,NW=1,NH=1,NAV=new Uint8Array(1),FNAV=null,TNAV=null,cxB=FX,BL=FB;   // NAV and its origin/size always describe the map in play
@@ -802,7 +804,7 @@ const NC=1.25;let NX0=0,NZ0=0,NW=1,NH=1,NAV=new Uint8Array(1),FNAV=null,TNAV=nul
     for(const y of [h*.3,h*.7])B.box(mSteel,dx?.5:.04,.04,dz?.5:.04,X(u-dx*.1),g0+y,v-dz*.1);LADDERS.push({x:X(u+dx*.5),z:v+dz*.5,y0:g0,y1:g0+h+.04,tx:X(u-dx*1.3),tz:v-dz*1.3,ty:ty===undefined?g0+h+.04:gy(u,v)+ty+.04})};
   // a building of several storeys: stairs inside from floor to floor, windows above the ground floor, and a walled roof
   const multi=(n,kx,kz,w,d,FH,st,mat,fm,ex={})=>{const hw=w/2,hd=d/2,SL=Math.min(hw-2,10);
-    for(let L=0;L<st;L++){const yb=L*FH,win=[[kx-hw+3,kx-hw+5,1.1,2.4],[kx+hw-5,kx+hw-3,1.1,2.4]],sw=[[kz-1,kz+1,1.1,2.4]];
+    for(let L=0;L<st;L++){const yb=L*FH,win=ex.up||[[kx-hw+3,kx-hw+5,1.1,2.4],[kx+hw-5,kx+hw-3,1.1,2.4]],sw=ex.ups||[[kz-1,kz+1,1.1,2.4]];
       wall(mat,'x',kx-hw,kx+hw,kz-hd,FH,L?win:ex.n||[],.6,'stone',yb);wall(mat,'x',kx-hw,kx+hw,kz+hd,FH,L?win:ex.s||[[kx-1.6,kx+1.6,0,2.8]],.6,'stone',yb);wall(mat,'z',kz-hd,kz+hd,kx-hw,FH,L?sw:ex.w||[],.6,'stone',yb);wall(mat,'z',kz-hd,kz+hd,kx+hw,FH,L?sw:ex.e||[],.6,'stone',yb)}
     for(const [ax,a0,a1,c] of [['x',kx-hw,kx+hw,kz-hd],['x',kx-hw,kx+hw,kz+hd],['z',kz-hd,kz+hd,kx-hw],['z',kz-hd,kz+hd,kx+hw]])wall(mat,ax,a0,a1,c,1,[],.6,'stone',st*FH);
     const slab=(y,hx0,hx1,hz0,hz1)=>{const x0=kx-hw+.3,x1=kx+hw-.3,z0=kz-hd+.3,z1=kz+hd-.3,pc=(a0,a1,b0,b1)=>{if(a1-a0<.05||b1-b0<.05)return;B.box(fm,a1-a0,.25,b1-b0,X((a0+a1)/2),FY+y-.125,(b0+b1)/2);addBox(X((a0+a1)/2),(b0+b1)/2,(a1-a0)/2,(b1-b0)/2,0,FY+y-.25,FY+y,'wood').ceil=true};
@@ -989,34 +991,52 @@ const NC=1.25;let NX0=0,NZ0=0,NW=1,NH=1,NAV=new Uint8Array(1),FNAV=null,TNAV=nul
   for(const [u,v,red] of [[62,41,1],[62.8,41.6,1],[61.4,42,0],[48,48,1],[-8,52,1],[-7.2,52.7,1],[30,-40,1],[-74,-34,1],[-46,30,1],[22,74,1],[-34,-10,0],[4,-30,1],[76,-50,1],[-20,10,1]]){
     const CB=new Builder(),g0=gy(u,v);CB.cyl(red?mBarR:mBar,.3,.3,.9,12,X(u),g0+.45,v);for(const y of [.3,.6])CB.cyl(mSteel,.31,.31,.03,12,X(u),g0+y,v);cov(CB,addBox(X(u),v,.3,.3,0,g0-1,g0+.9,'metal'),red?2:5,red)}
   SNAV=mkNav(SX,SHW,SHD);
-  /* ---------- the residence: an invented head of state's mansion and grounds, for the mission mode ---------- */
+  /* ---------- the residence: the exterior follows the real White House (eleven-bay three-storey block, pedimented north portico,
+     round south portico, colonnades out to two low wings); the rooms inside are invented. For the mission mode ---------- */
   cxB=RX;BL=RB;B=new Builder();GLASS=true;
-  const mWhiteW=std({map:tPlaster,normalMap:nPlaster,color:0xf6f4ec}),mParq=std({map:tWoodV,normalMap:nWoodV,color:0xb08a5c,roughness:.5}),mHedge=std({color:0x24401f,roughness:1}),mIronF=std({color:0x15171a,roughness:.5,metalness:.7}),
-    mGndR=wetty(new THREE.MeshStandardMaterial({map:tGround,normalMap:nGround,vertexColors:true,roughness:.95}),1,1);
+  const mWhiteW=std({map:tPlaster,normalMap:nPlaster,color:new THREE.Color(1.38,1.38,1.42),roughness:.8}),mParq=std({map:tWoodV,normalMap:nWoodV,color:0xb08a5c,roughness:.5}),mHedge=std({color:0x24401f,roughness:1}),mIronF=std({color:0x15171a,roughness:.5,metalness:.7}),
+    mGndR=wetty(new THREE.MeshStandardMaterial({map:tGround,normalMap:nGround,vertexColors:true,roughness:.95}),1,1),KZ=-14,RFH=4.4,bays=[-22.5,-18,-13.5,-9,-4.5,0,4.5,9,13.5,18,22.5],wn=(xs,y0,y1)=>xs.map(x=>[x-.9,x+.9,y0,y1]);
   {const g=new THREE.PlaneGeometry(2*RHW+60,2*RHD+60,135,120).rotateX(-H),p=g.attributes.position,uv=g.attributes.uv,col=new Float32Array(p.count*3);
-    for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),n=fbm(x*.05+4,z*.05+2,3),dr=Math.abs(x)<4.6&&z>3||Math.abs(Math.hypot(x,z-40)-11.5)<3.4||Math.abs(x)<27&&z>-1&&z<5;uv.setXY(i,x/3,z/3);col.set(dr?[1.5,1.44,1.3]:[.62+n*.3,1.05+n*.4,.5+n*.2],i*3)}
+    for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),n=fbm(x*.05+4,z*.05+2,3),dr=Math.abs(x)<4.6&&z>6||Math.abs(Math.hypot(x,z-40)-11.5)<3.4||Math.abs(x)<10&&z>-1&&z<9;uv.setXY(i,x/3,z/3);col.set(dr?[1.5,1.44,1.3]:[.62+n*.3,1.05+n*.4,.5+n*.2],i*3)}
     g.setAttribute('color',new THREE.BufferAttribute(col,3));const m=new THREE.Mesh(g,mGndR);m.position.set(RX,FY+.01,0);m.receiveShadow=true;scene.add(m);
     const o2=new THREE.Mesh(new THREE.PlaneGeometry(1300,1300).rotateX(-H),std({color:0x1c2a18}));o2.position.set(RX,FY-.03,0);o2.receiveShadow=true;scene.add(o2)}
-  multi('THE RESIDENCE',0,-12,46,22,4.4,2,mWhiteW,mParq,{w:[[-13.3,-10.7,0,2.6]],e:[[-13.3,-10.7,0,2.6]],n:[[-19,-16,1.1,2.6],[13,16,1.1,2.6],[18,21,1.1,2.6]],s:[[-1.8,1.8,0,3],[-19,-16,1.1,2.6],[-11,-8,1.1,2.6],[8,11,1.1,2.6],[16,19,1.1,2.6]]});
-  for(const u of [-12,12])wall(mWhiteW,'z',-22.7,-1.3,u,4.4,[[-13.3,-10.7,0,2.6]],.25);wall(mWhiteW,'z',-20.2,-1.3,-10,4.4,[[-13.3,-10.7,0,2.5]],.25,'stone',4.4);wall(mWhiteW,'z',-22.7,-4,8,4.4,[[-13.3,-10.7,0,2.5]],.25,'stone',4.4);
-  solid(mTrim,2.6,.85,1.3,16,-9,0,'wood',4.4);solid(mTrim,.9,1.1,.9,16,-7.2,0,'wood',4.4);for(const [u,v,w,d] of [[-18,-20,5,1.2],[18,-20,5,1.2],[-18,-4,2,2],[19,-5,1.2,3]])solid(mTrim,w,.9,d,u,v,0,'wood');
-  for(let u=-10;u<=10;u+=4)post(mWhiteW,.45,8.8,u,2.2,'stone');B.box(mWhiteW,23,.6,5,X(0),FY+9.1,.6);for(const sd of [-1,1])B.box(mWhiteW,11.8,.4,5,X(sd*5.6),FY+10.45,.6,0,0,-sd*.21);B.box(mConc,24,.12,5.4,X(0),FY+.06,1.4);
-  hang(0,-10,4.4);hang(-17,-12,4.4);hang(17,-12,4.4);hang(0,-12,4.4,4.4);hang(16,-15,4.4,4.4);
-  for(const [u,v] of [[-7,72],[7,72],[-7,54],[7,54],[-16,36],[16,36],[-9,16],[9,16],[-30,-4],[30,-4],[-30,-22],[30,-22],[0,-32],[-84,-64],[-50,50],[50,50]]){post(mIronF,.07,4.4,u,v);B.cyl(mIronF,.2,.12,.3,8,X(u),FY+4.5,v);lampSpots.push([X(u),FY+4.25,v,13,.24])}
+  // main block: 52 x 26 m, three floors and a balustraded roof
+  multi('THE RESIDENCE',0,KZ,52,26,RFH,3,mWhiteW,mParq,{s:[[-1.8,1.8,0,3.1]].concat(wn(bays.filter(x=>x),1,3.1)),n:[[.6,3.4,0,2.9]].concat(wn(bays.filter(x=>Math.abs(x)>5),1,3.1)),w:[[KZ-1.3,KZ+1.3,0,2.6]],e:[[KZ-1.3,KZ+1.3,0,2.6]],up:wn(bays,.9,3.2),ups:[[KZ-7.9,KZ-6.1,.9,3.2],[KZ-.9,KZ+.9,.9,3.2],[KZ+6.1,KZ+7.9,.9,3.2]]});
+  for(const sd of [-1,1]){const z=KZ+sd*13.38;for(let L=0;L<3;L++){for(const x of bays){B.box(mWhiteW,2.3,.18,.24,X(x),FY+L*RFH+(L?3.36:3.26),z);B.box(mWhiteW,2.15,.1,.22,X(x),FY+L*RFH+(L?.84:.94),z);if(L===1){B.box(mWhiteW,1.3,.12,.22,X(x-.52),FY+L*RFH+3.66,z,0,0,.36);B.box(mWhiteW,1.3,.12,.22,X(x+.52),FY+L*RFH+3.66,z,0,0,-.36)}}
+      if(L)B.box(mWhiteW,52.8,.26,.22,X(0),FY+L*RFH,z)}B.box(mWhiteW,53.4,.55,.5,X(0),FY+13,KZ+sd*13.5);B.box(mWhiteW,.5,.55,27.4,X(sd*26.5),FY+13,KZ)}
+  for(const [u,v] of [[-18,KZ-7],[18,KZ-8],[-18,KZ+6],[20,KZ+7]])solid(mWhiteW,1.7,2.1,1.2,u,v,0,'stone',3*RFH);
+  {const tFlag=ctex(64,40,(g,w,h)=>{for(let i=0;i<13;i++){g.fillStyle=i%2?'#f2f0ea':'#b3202c';g.fillRect(0,i*h/13,w,h/13+1)}g.fillStyle='#22306a';g.fillRect(0,0,w*.42,h*.54);g.fillStyle='#f2f0ea';for(let i=0;i<5;i++)for(let j=0;j<4;j++)g.fillRect(3+i*5,3+j*5,1.6,1.6)});tFlag.wrapS=tFlag.wrapT=THREE.ClampToEdgeWrapping;
+    B.cyl(mSteel,.05,.05,6.5,6,X(0),FY+3*RFH+4.2,KZ);const fl=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.6),new THREE.MeshStandardMaterial({map:tFlag,side:THREE.DoubleSide,roughness:.9}));fl.position.set(X(1.35),FY+3*RFH+6.5,KZ);scene.add(fl)}
+  // north portico: six columns under a pediment
+  for(const u of [-7.5,-4.5,-1.5,1.5,4.5,7.5])post(mWhiteW,.5,9.9,u,5.6,'stone');for(const u of [-7.5,7.5])post(mWhiteW,.5,9.9,u,2.2,'stone');B.box(mWhiteW,17,1.1,7.4,X(0),FY+10.45,2.5);B.box(mConc,17.6,.14,8,X(0),FY+.07,2.8);
+  {const sh=new THREE.Shape();sh.moveTo(-8.7,0);sh.lineTo(8.7,0);sh.lineTo(0,2.7);sh.closePath();const g=new THREE.ExtrudeGeometry(sh,{depth:7.4,bevelEnabled:false});g.translate(X(0),FY+11,-1.2);B.put(mWhiteW,g)}
+  // south portico: columns on a half-circle, with the balcony behind them
+  for(const a of [.32,.82,1.33,1.81,2.32,2.82])post(mWhiteW,.45,9.9,7*Math.cos(a),KZ-13-7*Math.sin(a),'stone');
+  for(const [y,r,h,m] of [[10.45,7.4,1.1,mWhiteW],[4.4,7.2,.16,mWhiteW],[.08,7.8,.16,mConc]]){const c=new THREE.CylinderGeometry(r,r,h,28,1,false,H,Math.PI);c.translate(X(0),FY+y,KZ-13);B.put(m,c)}
+  {const c=new THREE.CylinderGeometry(7.15,7.15,.9,28,1,true,H,Math.PI);c.translate(X(0),FY+4.95,KZ-13);B.put(mIronF,c)}
+  // colonnades and the two wings
+  for(const sd of [-1,1]){const cxm=sd*35,wx=sd*56;B.box(mConc,18,.1,6.4,X(cxm),FY+.05,KZ);B.box(mWhiteW,18.4,.35,7,X(cxm),FY+4.22,KZ);addBox(X(cxm),KZ,9.2,3.5,0,FY+4.05,FY+4.4,'stone').ceil=true;for(let k=0;k<6;k++)for(const dz of [-3,3])post(mWhiteW,.24,4.05,sd*(27.5+k*3),KZ+dz,'stone');
+    bld(sd<0?'WEST WING':'EAST WING',wx,KZ,24,18,4.4,mWhiteW,{[sd<0?'e':'w']:[[KZ-1.3,KZ+1.3,0,2.6]],s:[[wx-1.3,wx+1.3,0,2.6],[wx-8.9,wx-7.1,1,3],[wx+7.1,wx+8.9,1,3]],n:[[wx-6.9,wx-5.1,1,3],[wx+5.1,wx+6.9,1,3]],[sd<0?'w':'e']:[[KZ-.9,KZ+.9,1,3]]},'stone',mConc,mParq);
+    solid(mTrim,3,.85,1.3,wx+sd*6,KZ-5,0,'wood');solid(mTrim,1.2,1.9,4,wx+sd*10.6,KZ+3,0,'wood');hang(wx,KZ,4.4)}
+  // rooms
+  for(const u of [-13,13])wall(mWhiteW,'z',KZ-12.7,KZ+12.7,u,RFH,[[KZ-1.3,KZ+1.3,0,2.6]],.25);for(const u of [-12,12])wall(mWhiteW,'z',KZ-12.7,KZ+12.7,u,RFH,[[KZ-1.3,KZ+1.3,0,2.5]],.25,'stone',RFH);for(const u of [-13,11])wall(mWhiteW,'z',KZ-12.7,KZ+12.7,u,RFH,[[KZ-1.3,KZ+1.3,0,2.5]],.25,'stone',2*RFH);
+  solid(mTrim,2.8,.85,1.4,19,KZ+3,0,'wood',2*RFH);solid(mTrim,.9,1.1,.9,19,KZ+5,0,'wood',2*RFH);solid(mTrim,1,2,5,25,KZ-6,0,'wood',2*RFH);
+  for(const [u,v,w,d,y] of [[-20,KZ-9,5,1.2,0],[20,KZ-9,5,1.2,0],[-20,KZ+8,2,2,0],[21,KZ+8,1.2,3,0],[-19,KZ+4,4,1.4,RFH],[19,KZ-5,3,1.4,RFH],[-20,KZ-4,3,1.4,2*RFH]])solid(mTrim,w,.9,d,u,v,0,'wood',y);
+  hang(0,KZ+4,RFH);hang(-19,KZ,RFH);hang(19,KZ,RFH);hang(0,KZ,RFH,RFH);hang(-19,KZ,RFH,RFH);hang(0,KZ,RFH,2*RFH);hang(18,KZ-2,RFH,2*RFH);hang(0,2.6,9.9);
+  for(const [u,v] of [[-7,72],[7,72],[-7,54],[7,54],[-16,36],[16,36],[-12,14],[12,14],[-34,-2],[34,-2],[-34,-26],[34,-26],[-12,-40],[12,-40],[-84,-64],[-50,50],[50,50],[-62,0],[62,0]]){post(mIronF,.07,4.4,u,v);B.cyl(mIronF,.2,.12,.3,8,X(u),FY+4.5,v);lampSpots.push([X(u),FY+4.25,v,13,.24])}
   for(const [ax,c] of [['x',-RHD],['x',RHD],['z',-RHW],['z',RHW]]){const L=ax==='x'?2*RHW:2*RHD;B.box(mLink,ax==='x'?L:.04,3,ax==='x'?.04:L,X(ax==='x'?0:c),FY+1.5,ax==='x'?c:0);B.box(mIronF,ax==='x'?L:.09,.09,ax==='x'?.09:L,X(ax==='x'?0:c),FY+3,ax==='x'?c:0);
     addBox(X(ax==='x'?0:c),ax==='x'?c:0,ax==='x'?L/2:.12,ax==='x'?.12:L/2,0,FY-1,FY+3.1,'metal');for(let a=-L/2;a<=L/2;a+=5)B.box(mIronF,.12,3.2,.12,X(ax==='x'?a:c),FY+1.6,ax==='x'?c:a)}
   for(const sd of [-1,1]){solid(mWhiteW,1.4,3.6,1.4,sd*5.6,RHD-.8,0,'stone');solid(mWhiteW,2.6,2.7,2.6,sd*10,82,0,'stone');B.box(mRoofF,3.2,.2,3.2,X(sd*10),FY+2.8,82)}
   B.cyl(mConc,4,4.3,.75,24,X(0),FY+.37,40);B.cyl(std({color:0x2a5a66,roughness:.1,metalness:.5}),3.6,3.6,.1,24,X(0),FY+.72,40);B.cyl(mConc,.5,.7,1.9,10,X(0),FY+1.2,40);B.cyl(mConc,1.3,.4,.3,12,X(0),FY+2.2,40);addCyl(X(0),40,4.3,FY-1,FY+.8,'stone');RTANK.push([X(0),40,4.3]);
-  for(const [u,v,L,yaw] of [[-8,64,24,0],[8,64,24,0],[-36,26,22,H],[36,26,22,H],[-56,0,26,0],[56,0,26,0],[-40,-40,24,H],[40,-40,24,H],[-70,48,18,H],[70,48,18,H],[-76,-34,16,0],[76,-34,16,0],[-24,56,12,0],[24,56,12,0],[0,-44,26,H]])solid(mHedge,1.3,1.5,L,u,v,yaw,'wood');
-  post(mSteel,.07,13,14,26);B.box(std({color:0x9a2a26}),.04,1.1,1.8,X(14),FY+12.2,26.95);
+  for(const [u,v,L,yaw] of [[-8,64,24,0],[8,64,24,0],[-36,28,22,H],[36,28,22,H],[-78,16,20,H],[78,16,20,H],[-40,-46,24,H],[40,-46,24,H],[-70,52,18,H],[70,52,18,H],[-88,-36,14,0],[88,-36,14,0],[-24,58,12,0],[24,58,12,0],[0,-52,26,H]])solid(mHedge,1.3,1.5,L,u,v,yaw,'wood');
   bld('UTILITY SHED',-88,-72,7,6,3,mBrick,{e:[[-73.3,-70.7,0,2.4]]});B.box(mSteel,.9,1.25,.32,X(-88),FY+1.4,-68.62);B.box(mYel,.5,.12,.34,X(-88),FY+1.75,-68.62);B.cyl(mSteel,.04,.04,1.7,6,X(-88),FY+2.85,-68.7);
   {const led=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:0x40ff60}));led.position.set(X(-88.3),FY+1.2,-68.44);scene.add(led);PWR.led=led}
   // security cameras: a head that pans, a faint red cone showing where it looks
   {const camM=new THREE.MeshBasicMaterial({color:0xff3a28,vertexColors:true,transparent:true,opacity:.11,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}),cg=fadeCone(4.2,17,14).translate(0,-8.5,0).rotateX(-H),ledM=new THREE.MeshBasicMaterial({color:0xff2a20});
-    for(const [u,v,y,yaw,sw,ins] of [[-46,34,4.6,2.6,.9,0],[46,34,4.6,-2.6,.9,0],[-50,-46,4.6,.8,.9,0],[50,-46,4.6,-.8,.9,0],[0,-2.1,3.9,3.14,.7,1],[-9.4,-5,8.3,1.57,.6,2]]){if(!ins)post(mIronF,.07,y,u,v);
+    for(const [u,v,y,yaw,sw,ins] of [[-46,34,4.6,2.6,.9,0],[46,34,4.6,-2.6,.9,0],[-52,-50,4.6,.8,.9,0],[52,-50,4.6,-.8,.9,0],[0,KZ+12.2,3.9,3.14,.7,1],[-12.6,KZ+6,2*RFH+3.9,1.57,.6,2]]){if(!ins)post(mIronF,.07,y,u,v);
       const g=new THREE.Group(),KB=new Builder();KB.box(mSteel,.22,.2,.5,0,0,.1);KB.cyl(mIronF,.07,.09,.12,8,0,0,.38,H);g.add(KB.build(false,false));const cone=new THREE.Mesh(cg,camM);cone.position.z=.4;cone.rotation.x=.3;g.add(cone);const led=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),ledM);led.position.set(.08,.12,.3);g.add(led);
       g.position.set(X(u),FY+y,v);g.rotation.order='YXZ';scene.add(g);CAMS.push({x:X(u),y:FY+y,z:v,yaw0:yaw,sw,ph:rnd()*6,g,cone,led,on:true,t:0,cd:0,ins})}}
-  for(const [u,v,y] of [[-14,-18,0],[19,-16,0]])ammoSpots.push({x:X(u),y:FY+y,z:v,yaw:0,r:999});
+  for(const [u,v] of [[-60,KZ-6],[60,KZ+6]])ammoSpots.push({x:X(u),y:FY,z:v,yaw:0,r:999});
   scene.add(B.build());
   RNAV=mkNav(RX,RHW,RHD);
 }
@@ -1112,7 +1132,7 @@ function litAt(x,z){let v=0;for(const l of LAMPS){if(!l.on)continue;const d=Math
     for(const m of [mT,mF]){m.count=n;m.castShadow=true;m.receiveShadow=true;m.computeBoundingSphere();scene.add(m)}}
   // the residence: a belt of pines along the fence, inside and out
   {const N=220,mT=new THREE.InstancedMesh(trunk,mBark,N),mF=new THREE.InstancedMesh(fol,folM,N);let n=0;
-    for(let i=0;i<9000&&n<N;i++){const x=R(-RHW-60,RHW+60),z=R(-RHD-60,RHD+60),ins=Math.abs(x)<RHW-2&&Math.abs(z)<RHD-2,edge=Math.min(RHW-Math.abs(x),RHD-Math.abs(z));if(ins&&(edge>20||Math.abs(x)<12&&z>0||Math.hypot(x+88,z+72)<10)||!ins&&Math.abs(x)<RHW+3&&Math.abs(z)<RHD+3)continue;
+    for(let i=0;i<9000&&n<N;i++){const x=R(-RHW-60,RHW+60),z=R(-RHD-60,RHD+60),ins=Math.abs(x)<RHW-2&&Math.abs(z)<RHD-2,edge=Math.min(RHW-Math.abs(x),RHD-Math.abs(z));if(ins&&(edge>18||Math.abs(x)<12&&z>0||Math.hypot(x+88,z+72)<10)||!ins&&Math.abs(x)<RHW+3&&Math.abs(z)<RHD+3)continue;
       const sc=R(.8,1.4);o.position.set(RX+x,FY-.3,z);o.rotation.set(R(-.03,.03),rnd()*6.28,R(-.03,.03));o.scale.set(sc,sc*R(.9,1.25),sc);o.updateMatrix();mT.setMatrixAt(n,o.matrix);mF.setMatrixAt(n,o.matrix);c.setHSL(R(.26,.37),R(.25,.45),R(.2,.32));mF.setColorAt(n,c);n++;if(ins)addCyl(RX+x,z,.25*sc,FY-1,FY+12*sc,'tree')}
     for(const m of [mT,mF]){m.count=n;m.castShadow=true;m.receiveShadow=true;m.computeBoundingSphere();scene.add(m)}}
   // grass: dense tufts in 40 m cells, only the cells near the camera are drawn
@@ -1131,6 +1151,11 @@ function litAt(x,z){let v=0;for(const l of LAMPS){if(!l.on)continue;const d=Math
   // weeds pushing up through the yard of the works
   {const N=2600,gi=new THREE.InstancedMesh(gg,gm,N);let n=0;for(let i=0;i<N;i++){const x=FX+R(-FHW,FHW),z=R(-FHD,FHD);if(FB.some(b=>Math.abs(x-b.x)<b.w/2+.3&&Math.abs(z-b.z)<b.d/2+.3)||fbm(x*.06,z*.06,2)<.5)continue;
       const sc=R(.5,1.1);o.position.set(x,heightAt(x,z)-.03,z);o.rotation.set(0,rnd()*3.14,0);o.scale.set(sc,sc*R(.5,1.2),sc);o.updateMatrix();gi.setMatrixAt(n,o.matrix);c.setRGB(R(.3,.42),R(.36,.5),R(.2,.28));gi.setColorAt(n,c);n++}
+    gi.count=n;gi.receiveShadow=true;gi.computeBoundingSphere();scene.add(gi)}
+  // the lawns of the residence
+  {const N=13000,gi=new THREE.InstancedMesh(gg,gm,N);let n=0;for(let i=0;i<N*2&&n<N;i++){const x=R(-RHW+1,RHW-1),z=R(-RHD+1,RHD-1);
+      if(Math.abs(x)<5.4&&z>5||Math.abs(Math.hypot(x,z-40)-11.5)<4.2||Math.hypot(x,z-40)<5||Math.abs(x)<27.5&&z>-28.5&&z<8.5||Math.hypot(x,z+27)<8.6||Math.abs(x)<69&&Math.abs(x)>25&&z>-24&&z<-4||Math.hypot(x+88,z+72)<6)continue;
+      const sc=R(.5,.85);o.position.set(RX+x,FY-.03,z);o.rotation.set(0,rnd()*3.14,0);o.scale.set(sc,sc*R(.35,.6),sc);o.updateMatrix();gi.setMatrixAt(n,o.matrix);c.setRGB(R(.3,.4),R(.6,.78),R(.2,.28));gi.setColorAt(n,c);n++}
     gi.count=n;gi.receiveShadow=true;gi.computeBoundingSphere();scene.add(gi)}
   // head-high grass in patches round every objective site: crouch in it to stay unseen
   for(const Q of PADS.concat(LODGES.slice(6),[[-112,62],[102,92],[104,-84],[-112,-36],[40,38],[-30,-94],[-100,90],[60,-10]].map(q=>({x:FX+q[0],z:q[1],rad:-6,one:1})),[[-62,62],[18,22],[-104,-28],[104,58],[-10,-62],[112,-44],[-118,92],[34,-96],[-60,-70],[0,60]].map(q=>({x:TX+q[0],z:q[1],rad:-6,one:1})),[[-90,56],[-64,-64],[80,-62],[88,40],[-94,-16],[60,72],[-30,-66]].map(q=>({x:RX+q[0],z:q[1],rad:-6,one:1})),Array.from({length:70},()=>{const a=rnd()*6.283,r=R(55,MAPR-12);return{x:Math.sin(a)*r,z:Math.cos(a)*r,rad:-6,one:1}})))for(let k=0;k<(Q.one?1:7);k++){const a=rnd()*6.283,dd=Q.rad+6+rnd()*19,cx=Q.x+Math.sin(a)*dd,cz=Q.z+Math.cos(a)*dd,r=5+rnd()*4.5;
@@ -2348,7 +2373,7 @@ function applyTheme(wx,season,river){riverOn=!!river;water.visible=riverOn;uSnow
   water.material.color.set(season===2?0x6f8f9c:0x2f4f58);setWeather(wx,true)}
 function drawLevels(){$('levels').innerHTML=LV.map((l,i)=>`<button class="lv${i>29?' stat':i>19?' trop':i>9?' fac':''}${i+1>unlocked?' lock':i+1<unlocked?' done':''}" data-l="${i+1}" ${i+1>unlocked?'disabled':''} title="${l[0]}">${String(i+1).padStart(2,'0')}<small>${i+1>unlocked?'LOCKED':l[0]}</small></button>`).join('');
   $('levels').querySelectorAll('.lv:not(.lock)').forEach(b=>b.addEventListener('click',()=>startGame('swat',+b.dataset.l)))}
-function showObj(){const o=OBJ.list[OBJ.i];intel.visible=false;if(!o){beacon.visible=false;$('objm').style.display='none';return}hud.objTxt=o.txt;$('objTxt').textContent=o.txt;
+function showObj(){const o=OBJ.list[OBJ.i];intel.visible=false;$('navA').style.display='none';if(!o){beacon.visible=false;$('objm').style.display='none';return}hud.objTxt=o.txt;$('objTxt').textContent=o.txt;
   if(o.x!==undefined){beacon.position.set(o.x,heightAt(o.x,o.z)+84,o.z);beacon.visible=true}else{beacon.visible=false;$('objm').style.display='none'}
   if(o.k==='kills')o.k0=o.wp!==undefined?G.wk[o.wp]:G.kills;
   if(o.item){intel.position.set(o.x,o.in?o.in.gy+1.4:FY+(o.iy||1),o.z);intel.rotation.y=(o.in?o.in.yaw:0)+.4;intel.visible=true}banner('OBJECTIVE '+(G.mode==='zombies'?'':(OBJ.i+1)+' OF '+OBJ.list.length),o.txt,3.6)}
@@ -2357,6 +2382,8 @@ function updateObj(dt){const o=OBJ.list[OBJ.i],el=$('objm');if(!o)return;let don
   if(o.k==='vip'&&o.e){o.x=o.e.x;o.z=o.e.z;beacon.position.set(o.x,heightAt(o.x,o.z)+84,o.z)}
   if(o.x!==undefined){d=Math.hypot(o.x-P.x,o.z-P.z);_V.set(o.x,(o.in?o.in.gy+.5:heightAt(o.x,o.z))+2.2,o.z).project(camera);
     if(_V.z<1&&Math.abs(_V.x)<.97&&Math.abs(_V.y)<.93){el.style.display='block';el.style.left=(_V.x*.5+.5)*100+'%';el.style.top=(-_V.y*.5+.5)*100+'%';el.textContent=Math.round(d)+'m'}else el.style.display='none'}
+  {const na=$('navA');if(o.x!==undefined&&!thermal){const dx=o.x-P.x,dz=o.z-P.z,ty=o.up?FY+o.up:o.e?o.e.y:null;na.style.display='block';na.style.opacity=P.adsT>.5?.25:1;   // the arrow turns to point at the objective; it says so when the way is up or down
+      na.firstChild.style.transform='rotate('+Math.atan2(dx*Math.cos(P.yaw)-dz*Math.sin(P.yaw),-dx*Math.sin(P.yaw)-dz*Math.cos(P.yaw)).toFixed(2)+'rad)';na.lastChild.textContent=Math.round(d)+' m'+(ty!==null&&ty>P.y+1.5?' · UP':ty!==null&&ty<P.y-2.5?' · DOWN':'')}else na.style.display='none'}
   if(o.k==='reach')done=d<o.r&&(!o.in||lodgeOf(P.x,P.z)===o.in)&&(!o.up||P.y>FY+o.up);
   else if(o.k==='hold'){const inR=d<o.r;
     if(inR){if(!o.started){o.started=1;if(!o.plant){feed('HOLD THE POSITION — HOSTILES CONVERGING','hs');for(const e of enemies)if(e.alive&&e.type==='swat'&&e.st==='patrol'&&(e.tag===OBJ.i||Math.hypot(e.x-o.x,e.z-o.z)<150))toSearch(e,o.x+(Math.random()-.5)*8,o.z+(Math.random()-.5)*8)}}
@@ -2431,18 +2458,18 @@ function pauseGame(){if(G.state!=='playing')return;G.state='paused';G.want=false
 // mission mode: one long job at an invented residence. Seven steps, a checkpoint after each
 function startMission(cp){const FH=4.4,garden=CAMS.filter(c=>!c.ins),inside=CAMS.filter(c=>c.ins),near=l=>{let b=null,bd=1e9;for(const c of l)if(c.on){const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<bd){bd=d;b=c}}return b};
   PWR.off=false;if(PWR.led)PWR.led.visible=true;for(const c of CAMS){c.on=true;c.t=0;c.cd=0;c.cone.visible=c.led.visible=true}MSN.td=0;MSN.camW=0;
-  if(!MSN.heli){const h=HELI.g.clone();h.traverse(o=>{if(o.userData.blur)o.visible=false});h.position.set(RX-12,FY+2*FH+1.42*HS,-12);h.rotation.set(0,1.2,0);h.visible=true;scene.add(h);MSN.heli=h}
-  const tgt=spawnEnemy('swat',RX+16,-12);Object.assign(tgt,{y:FY+FH,gy3:FY+FH,post:true,vip:true,hp:2,yaw:Math.PI});for(const m of tgt.helmet)m.visible=false;tgt.beret.visible=true;
-  for(const [u,v,y] of [[-16,-12,FH],[3,-8,FH],[6,-15,2*FH]]){const e=spawnEnemy('swat',RX+u,v);e.y=e.gy3=FY+y;e.post=true;e.yaw=Math.random()*6.28}
-  for(const [u,v] of [[-60,40],[-30,62],[30,62],[62,30],[70,-30],[-66,-30],[0,-52],[-36,-54],[40,-56],[-20,22],[22,18],[0,74],[-84,-50],[84,60]])guard(RX+u+(Math.random()-.5)*8,v+(Math.random()-.5)*8,{});
-  for(const [u,v] of [[-17,-8],[4,-8],[17,-16],[-4,-16]])guard(RX+u,v,{});
+  if(!MSN.heli){const h=HELI.g.clone();h.traverse(o=>{if(o.userData.blur)o.visible=false});h.rotation.set(0,1.2,0);h.visible=true;scene.add(h);MSN.heli=h}MSN.heli.position.set(RX+12,FY+3*FH+1.42*HS,-12);
+  const tgt=spawnEnemy('swat',RX+19,-7.4);Object.assign(tgt,{y:FY+2*FH,gy3:FY+2*FH,post:true,vip:true,hp:2,yaw:Math.PI});for(const m of tgt.helmet)m.visible=false;tgt.beret.visible=true;
+  for(const [u,v,y] of [[-18,-12,FH],[-4,-10,2*FH],[4,-20,3*FH]]){const e=spawnEnemy('swat',RX+u,v);e.y=e.gy3=FY+y;e.post=true;e.yaw=Math.random()*6.28}
+  for(const [u,v] of [[-62,44],[30,62],[70,30],[66,-48],[-70,-50],[0,-60],[-22,26],[-84,-46]])guard(RX+u+(Math.random()-.5)*8,v+(Math.random()-.5)*8,{});
+  for(const [u,v] of [[-19,-10],[5,-12],[20,-18]])guard(RX+u,v,{});
   setObj([{k:'fn',txt:'SHOOT THE POWER BOX ON THE UTILITY SHED',x:PWR.x,z:PWR.z+1.5,f:()=>PWR.off},
     {k:'fn',txt:'SHOOT OUT THE GARDEN CAMERAS',x:garden[0].x,z:garden[0].z,at:()=>near(garden),s:()=>' — '+garden.filter(c=>c.on).length+' LEFT',f:()=>!garden.some(c=>c.on)},
-    {k:'fn',txt:'TAKE DOWN 3 GUARDS SILENTLY WITH THE KNIFE',s:()=>' — '+Math.max(0,3-MSN.td)+' TO GO',f:()=>MSN.td>=3},
-    {k:'reach',txt:'SLIP IN THROUGH THE WEST SIDE DOOR',x:RX-21,z:-12,r:2.6},
+    {k:'fn',txt:'TAKE DOWN 3 GUARDS SILENTLY WITH THE KNIFE',at:()=>{let b=null,bd=1e9;for(const e of enemies)if(e.alive&&e.type==='swat'&&!e.post&&e.st!=='combat'){const d=Math.hypot(e.x-P.x,e.z-P.z);if(d<bd){bd=d;b=e}}return b},s:()=>' — '+Math.max(0,3-MSN.td)+' TO GO',f:()=>MSN.td>=3},
+    {k:'reach',txt:'GO ALONG THE WEST COLONNADE AND IN BY THE SIDE DOOR',x:RX-24,z:-14,r:2.6},
     {k:'fn',txt:'SHOOT THE CAMERAS INSIDE',x:inside[0].x,z:inside[0].z,at:()=>near(inside),s:()=>' — '+inside.filter(c=>c.on).length+' LEFT',f:()=>!inside.some(c=>c.on)},
-    {k:'vip',txt:'ELIMINATE THE PRESIDENT ON THE UPPER FLOOR',e:tgt,x:tgt.x,z:tgt.z},
-    {k:'reach',txt:'GET TO THE HELICOPTER WAITING ON THE ROOF',x:RX-12,z:-12,r:5.5,up:8.3}]);
+    {k:'vip',txt:'ELIMINATE THE PRESIDENT ON THE TOP FLOOR',e:tgt,x:tgt.x,z:tgt.z},
+    {k:'reach',txt:'GET TO THE HELICOPTER WAITING ON THE ROOF',x:RX+12,z:-12,r:5.5,up:12.7}]);
   if(cp>0)powerCut(true);if(cp>1)for(const c of garden)camOff(c,true);if(cp>2)MSN.td=3;if(cp>4)for(const c of inside)camOff(c,true);
   if(cp>5){tgt.alive=false;aliveN--;scene.remove(tgt.root);enemies.splice(enemies.indexOf(tgt),1);pool.swat.push(tgt);OBJ.list[5].e=null}
   OBJ.i=cp;showObj();safeStart()}
