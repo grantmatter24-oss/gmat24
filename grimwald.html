@@ -97,6 +97,7 @@ body.play,body.play *{cursor:none}
 .lk h2{font-size:52px;font-weight:700;letter-spacing:.08em;line-height:1;margin:6px 0 14px}
 .lgrp{margin-bottom:12px}.lrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .lgrp p{font-size:15px;line-height:1.3;opacity:.82;margin-top:7px;min-height:38px}
+#lkS{flex-wrap:nowrap}#lkS .btn{flex:1;text-align:center;padding:9px 6px;letter-spacing:.2em;white-space:nowrap}#lkP .btn{padding:9px 11px;letter-spacing:.22em}
 .opt.on{border-color:var(--amber);color:var(--amber);background:rgba(46,34,12,.7)}.opt.lock{opacity:.4}
 .panel h2.win{color:var(--amber);font-size:64px}
 #ctl{position:absolute;right:34px;bottom:176px;text-align:right;font-size:12px;letter-spacing:.2em;font-weight:600;line-height:2.1}
@@ -196,7 +197,7 @@ kbd{font:inherit;font-weight:600;font-size:13px;min-width:26px;text-align:center
 
 <div id="locker" class="hide"><div class="lk">
   <div class="kicker">LOCKER</div><h2>LOADOUT</h2>
-  <div class="lgrp"><div class="lbl">PRIMARY WEAPON — SLOT 1</div><div class="lrow" id="lkP"></div><p id="lkPd"></p></div>
+  <div class="lgrp"><div class="lbl">WEAPONS — PICK A SLOT, THEN A GUN</div><div class="lrow" id="lkS"></div><div class="lrow" id="lkP"></div><p id="lkPd"></p></div>
   <div class="lgrp"><div class="lbl">MUZZLE</div><div class="lrow" id="lkM"></div><p id="lkMd"></p></div>
   <div class="lgrp"><div class="lbl">OPERATOR CAMOUFLAGE</div><div class="lrow" id="lkC"></div><p id="lkCd"></p></div>
   <button class="btn" id="lkBack">BACK TO MENU</button>
@@ -1634,7 +1635,8 @@ const WPN=[
 WPN.push(Object.assign(buildSMG(),{name:'MK-5 SMG',short:'SMG',auto:true,rpm:900,mag:32,res0:128,resMax:160,dmg:1,brute:1,spread:.016,adsSpread:.006,bloom:.002,rp:.0075,ry:.005,adsFov:55,rel:1.9,hip:[.1,-.108,-.26],hrot:[.004,.012,-.03],sy:.0748,adsZ:-.18,kick:.8,snd:'smg',loud:55}),
   Object.assign(buildShotgun(),{name:'M12 SHOTGUN',short:'SHOTGUN',auto:false,pellets:8,rpm:72,mag:6,res0:24,resMax:36,dmg:1,brute:.4,spread:.055,adsSpread:.042,bloom:0,rp:.042,ry:.01,adsFov:60,rel:2.6,hip:[.1,-.112,-.3],hrot:[.004,.012,-.03],sy:.0505,adsZ:-.2,kick:2.2,snd:'shotgun',loud:78}),
   Object.assign(buildCrossbow(),{name:'RAVEN CROSSBOW',short:'CROSSBOW',auto:false,silent:true,rpm:40,mag:1,res0:14,resMax:20,dmg:2,brute:3,spread:.006,adsSpread:.0012,bloom:0,rp:.012,ry:.002,adsFov:44,rel:1.6,hip:[.1,-.115,-.3],hrot:[.004,.012,-.03],sy:.0625,adsZ:-.12,kick:.6,snd:'bow',loud:5}));
-const PRIM=[0,3,4,5],PRIMN=['CARBINE','SMG','SHOTGUN','CROSSBOW'],PRIMD=['Carbine. Accurate automatic with a red-dot sight.','SMG. Very fast fire and light recoil, but wide spread at range.','Pump shotgun. Eight pellets a shot; devastating close, useless far.','Crossbow. Silent, one bolt kills, slow to reload.'];
+const GUNS=[0,3,4,5,1,2],GUNN=['CARBINE','SNIPER','SIDEARM','SMG','SHOTGUN','CROSSBOW'],GUNL=[0,0,0,2,4,6],gunHas=w=>unlocked>GUNL[w],   // any of the six guns can go in any of the three gun slots
+  GUND=['Carbine. Accurate automatic with a red-dot sight.','Sniper rifle. Scoped, one shot kills at any range. Very loud and slow to cycle.','Sidearm. Semi-automatic, quick to reload, best up close.','SMG. Very fast fire and light recoil, but wide spread at range.','Pump shotgun. Eight pellets a shot; devastating close, useless far.','Crossbow. Silent, one bolt kills, slow to reload.'];
 const INV=[{k:'w',i:0},{k:'w',i:1},{k:'w',i:2},{k:'t'},{k:'m'},{k:'g'},{k:'w',i:6},{k:'w',i:7}];let pumpT=0;
 const BV=380,BG=9.8;
 {const sc=$('scope');for(const R of [100,200,300]){const t=R/BV,b=document.createElement('b');b.textContent=R/100;b.style.top='calc(50% + '+(.5*BG*t*t/R/Math.tan(WPN[1].adsFov*Math.PI/360)*50).toFixed(2)+'vh)';sc.appendChild(b)}}   // hold-over marks for 100, 200 and 300 m
@@ -1745,12 +1747,14 @@ const vtorch=new THREE.PointLight(0xfff0d6,0,1.6,1.4);vtorch.position.set(.02,.1
 const torch=new THREE.SpotLight(0xfff0d6,0,80,.44,.95,1.55);scene.add(torch,torch.target);
 const laser=new THREE.Mesh(new THREE.BoxGeometry(.005,.005,1).translate(0,0,.5),new THREE.MeshBasicMaterial({color:new THREE.Color(5,.15,.1),transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})),
   laserDot=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:new THREE.Color(8,.3,.2),fog:false}));laser.visible=laserDot.visible=false;laser.frustumCulled=false;scene.add(laser,laserDot);
-const avMat=std({map:camoT[0],normalMap:nCloth,roughness:.9}),avHelm=std({color:0x2c3322,roughness:.5,metalness:.2}),handMats=new Set([glove,gloveK,gloveD,sleeve,sleeveC]);let avatar=null,lockView='gun';
+const avMat=std({map:camoT[0],normalMap:nCloth,roughness:.9}),avHelm=std({color:0x2c3322,roughness:.5,metalness:.2}),handMats=new Set([glove,gloveK,gloveD,sleeve,sleeveC]);let avatar=null,lockView='gun',lkSlot=0;
 const MUZD=['Standard flash hider. Baseline recoil and noise.','Muzzle brake. About 30% less recoil, but louder and a bigger flash.','Suppressor on all three guns. Guards hear shots from about a quarter of the distance, 15% less recoil, and no flash to give you away at night.'],
   CAMOD=['Woodland green. Harder to spot in storm, clear and fog.','Snow white. Harder to spot in snow.','Night black. Harder to spot at night.','Ghillie suit. Much harder to spot by day, and all but invisible crouched in grass.'];
 function showHands(on){for(const w of WPN)w.g.traverse(o=>{if(o.isMesh&&handMats.has(o.material))o.visible=on})}
 function drawLocker(){if(!$('lkM'))return;const btn=(k,arr,sel)=>arr.map((n,i)=>`<button class="btn opt${i===sel?' on':''}${has(k,i)?'':' lock'}" data-i="${i}">${n}${has(k,i)?'':k==='camo'&&i===3?' — '+headsT+'/25 HEADSHOTS':' — FINISH LEVEL '+UNL[k][i]}</button>`).join('');
-  $('lkP').innerHTML=btn('prim',PRIMN,LO.prim);$('lkPd').textContent=PRIMD[LO.prim];$('lkP').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;lockView='gun';if(!has('prim',i)){$('lkPd').textContent='Locked. Finish raid level '+UNL.prim[i]+' to unlock it.';return}LO.prim=i;saveLO();applySup()});
+  $('lkS').innerHTML=LO.g.map((w,i)=>`<button class="btn opt${i===lkSlot?' on':''}" data-i="${i}">${i+1} · ${GUNN[w]}</button>`).join('');$('lkS').querySelectorAll('button').forEach(b=>b.onclick=()=>{lkSlot=+b.dataset.i;lockView='gun';drawLocker()});
+  $('lkP').innerHTML=GUNS.map(w=>{const at=LO.g.indexOf(w),ok=gunHas(w);return `<button class="btn opt${at===lkSlot?' on':''}${ok?'':' lock'}" data-i="${w}">${GUNN[w]}${ok?(at>=0&&at!==lkSlot?' · '+(at+1):''):' — LEVEL '+GUNL[w]}</button>`}).join('');$('lkPd').textContent=GUND[LO.g[lkSlot]];
+  $('lkP').querySelectorAll('button').forEach(b=>b.onclick=()=>{const w=+b.dataset.i,at=LO.g.indexOf(w);lockView='gun';if(!gunHas(w)){$('lkPd').textContent='Locked. Finish raid level '+GUNL[w]+' to unlock it.';return}if(at>=0)LO.g[at]=LO.g[lkSlot];LO.g[lkSlot]=w;saveLO();applySup()});   // a gun already carried swaps slots
   $('lkM').innerHTML=btn('muz',MUZ,LO.muz);$('lkC').innerHTML=btn('camo',CAMO,LO.camo);$('lkMd').textContent=MUZD[LO.muz];$('lkCd').textContent=CAMOD[LO.camo];
 
   $('lkM').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;lockView='gun';if(!has('muz',i)){$('lkMd').textContent='Locked. Finish raid level '+UNL.muz[i]+' to unlock it.';return}LO.muz=i;saveLO();applySup()});
@@ -1761,13 +1765,13 @@ function openLocker(){if(!avatar){avatar=buildHuman('swat');allHumans.pop();avat
       tuft(avatar.head,70,.1,.17,.12,.3,.14,.3);tuft(avatar.spine,150,.17,.27,.08,.62,.16,.34);tuft(avatar.hips,60,.16,.24,-.12,.08,.14,.3)}}
   G.state='locker';lockView='gun';show('menu',false);show('locker',true);showHands(false);vm.visible=true;WPN.forEach((w,i)=>{w.g.visible=false;w.flash.visible=false;w.magM.position.set(0,0,0)});applySup()}
 function closeLocker(){showHands(true);vm.visible=false;WPN[0].g.visible=true;if(avatar)avatar.root.visible=false;show('locker',false);show('menu',true);G.state='menu'}
-function updateLocker(){const pi=PRIM[LO.prim],g=WPN[pi].g,gun=lockView==='gun';WPN.forEach((w,i)=>w.g.visible=gun&&i===pi);avatar.root.visible=!gun;const wide=camera.aspect>1.25,ox=wide?.26:0,oy=wide?0:.2;
+function updateLocker(){const pi=LO.g[lkSlot],g=WPN[pi].g,gun=lockView==='gun';WPN.forEach((w,i)=>w.g.visible=gun&&i===pi);avatar.root.visible=!gun;const wide=camera.aspect>1.25,ox=wide?.26:0,oy=wide?0:.2;
   if(gun){g.position.set(ox-.02,oy-.01,-1.02);g.rotation.set(.1,Math.PI/2+Math.sin(time*.45)*.75,0)}else{avatar.root.position.set(ox*2.6,-.95+oy*2,-2.9);avatar.root.rotation.y=Math.sin(time*.4)*1.2}}
-const UNL={muz:[0,3,1],camo:[0,5,8,0],prim:[0,2,4,6]},UNLTXT={10:'NEW MAP: THE WORKS',20:'NEW MAP: THE ISLAND',30:'NEW MAP: THE STATION',1:'SUPPRESSOR',2:'SMG',3:'MUZZLE BRAKE',4:'SHOTGUN',5:'WHITE CAMO',6:'CROSSBOW',8:'BLACK CAMO'},has=(k,i)=>k==='camo'&&i===3?headsT>=25:unlocked>UNL[k][i];
-const LO={muz:0,camo:0,prim:0},MUZ=['STANDARD','BRAKE','SUPPRESSOR'],CAMO=['GREEN','WHITE','BLACK','GHILLIE'];let headsT=0;try{headsT=+localStorage.getItem('grimwald.heads')||0}catch(e){}try{Object.assign(LO,JSON.parse(localStorage.getItem('grimwald.load')||'{}'))}catch(e){}
+const UNL={muz:[0,3,1],camo:[0,5,8,0]},UNLTXT={10:'NEW MAP: THE WORKS',20:'NEW MAP: THE ISLAND',30:'NEW MAP: THE STATION',1:'SUPPRESSOR',2:'SMG',3:'MUZZLE BRAKE',4:'SHOTGUN',5:'WHITE CAMO',6:'CROSSBOW',8:'BLACK CAMO'},has=(k,i)=>k==='camo'&&i===3?headsT>=25:unlocked>UNL[k][i];
+const LO={muz:0,camo:0,g:[0,1,2]},MUZ=['STANDARD','BRAKE','SUPPRESSOR'],CAMO=['GREEN','WHITE','BLACK','GHILLIE'];let headsT=0;try{headsT=+localStorage.getItem('grimwald.heads')||0}catch(e){}try{Object.assign(LO,JSON.parse(localStorage.getItem('grimwald.load')||'{}'))}catch(e){}if(LO.prim!==undefined){LO.g=[[0,3,4,5][LO.prim]||0,1,2];delete LO.prim}   // older saves only chose slot 1
 function saveLO(){try{localStorage.setItem('grimwald.load',JSON.stringify(LO))}catch(e){}}
 // muzzle: brake = less recoil but louder and brighter; suppressor = quiet, tiny flash (needs raid level 1). camo also recolours gloves
-function applySup(){if(!has('muz',LO.muz))LO.muz=0;if(!has('camo',LO.camo))LO.camo=0;if(!has('prim',LO.prim))LO.prim=0;INV[0].i=PRIM[LO.prim];const m=LO.muz,sp=m===2;
+function applySup(){if(!has('muz',LO.muz))LO.muz=0;if(!has('camo',LO.camo))LO.camo=0;if(!Array.isArray(LO.g)||LO.g.length!==3||new Set(LO.g).size!==3||LO.g.some(w=>!GUNS.includes(w)||!gunHas(w)))LO.g=[0,1,2];for(let i=0;i<3;i++)INV[i].i=LO.g[i];const m=LO.muz,sp=m===2;
   WPN.forEach((w,i)=>{if(w.rp0===undefined){w.rp0=w.rp;w.loud0=w.loud;w.mz0=w.muzzle.z;w.fz0=w.flash.position.z}const br=m===1&&i===0;w.sup=sp;w.supM.visible=sp;w.loud=sp?Math.round(w.loud0*.27):br?78:w.loud0;w.rp=w.rp0*(sp?.85:br?.68:1);w.fl=sp?.3:br?1.5:1;
     w.muzzle.z=sp?w.mz0-w.supL:w.mz0;w.flash.position.z=sp?w.fz0-w.supL:w.fz0;w.short=w.short.replace('·S','')+(sp&&!w.silent?'·S':'')});WPN[0].brakeM.visible=m===1;hudDirty=true;
   sleeve.map=camoT[LO.camo];sleeveC.color.set([0x1f2a18,0xaab0b4,0x0e0f11,0x33351f][LO.camo]);glove.color.set([0x222326,0xb9bdc1,0x141517,0x2c2e20][LO.camo]);gloveS.color.set([0x54575c,0x8d9499,0x2a2c30,0x5a5a3c][LO.camo]);
@@ -2240,9 +2244,10 @@ function hitMarker(kill){hitT=kill?.38:.2;$('hitm').className=kill?'kill':''}
 function feed(t,cls){const d=document.createElement('div');d.textContent=t;if(cls)d.className=cls;const f=$('feed');f.appendChild(d);while(f.children.length>3)f.firstChild.remove();setTimeout(()=>d.remove(),1400)}
 let lastSpot=-99;function feedOnce(t){if(time-lastSpot>8){lastSpot=time;feed(t)}}
 const ICON=['<path d="M2 10h34V7h8v3h10v3H40l-2 7h-5l1-7H16l-6 6H3l3-6H2z"/>','<path d="M1 12h54v2H36l-2 6h-4l1-6H14l-7 5H2l4-5H1z"/><path d="M20 7h18v3H20z"/>','<path d="M14 8h28v6H28l-2 10h-8l2-10h-6z"/>','<rect x="12" y="5" width="32" height="16" rx="2"/><circle cx="28" cy="13" r="5"/>','<rect x="16" y="4" width="24" height="18" rx="2"/><path d="M28 8v10M23 13h10"/>','<ellipse cx="28" cy="15" rx="7" ry="8"/><path d="M25 7h6V4h-6zM31 5h5l2 5"/>','<path d="M4 14l28-6 4 4-26 6zM36 12l14-2 2 3-13 4z"/>','<path d="M18 20V9l3-1v6l2-9 3 1-1 8 3-8 3 1-2 9 3-5 2 2-5 9z"/>'];
+const WIC=[ICON[0],ICON[1],ICON[2],'<path d="M8 9h30V6h6v3h6v3H38l-1 4h-4v8h-5V13H18l-4 6H9l2-6H8z"/>','<path d="M1 10h54v3H38v3H24v-3H15l-7 6H3l3-6H1z"/>','<path d="M3 12h45M47 3q-9 9 0 18M47 3L22 12l25 9"/>'];
 $('inv').innerHTML=INV.map((v,i)=>`<div class="s"><b>${i+1}</b><em></em><svg viewBox="0 0 56 24">${ICON[i]}</svg><span>${v.k==='w'?WPN[v.i].short:v.k==='t'?'THERMAL':v.k==='m'?'MEDKIT':'GRENADE'}</span></div>`).join('');
-function drawInv(){const el=$('inv').children;INV.forEach((v,i)=>{const ni=!!WX[wxI].night,on=v.k==='w'?!thermal&&v.i===cur:v.k==='t'&&(thermal||nv),ct=v.k==='w'?(WPN[v.i].melee||WPN[v.i].empty?'':WPN[v.i].ammo+'/'+WPN[v.i].res):v.k==='m'?'x'+P.med:v.k==='g'?'x'+P.nade:v.k==='t'?(thermal?Math.ceil(5-thermalT)+'s':nv?Math.ceil(5-nvT)+'s':time<(ni?nvCd:thermalCd)?'WAIT '+Math.ceil((ni?nvCd:thermalCd)-time):''):'',key=on+ct+(v.k==='t'?ni:'');
-    if(el[i]._k!==key){el[i]._k=key;el[i].className='s'+(on?' on':'')+(v.k==='g'&&!P.nade||v.k==='m'&&!P.med?' off':'');el[i].children[1].textContent=ct;if(v.k==='t')el[i].lastChild.textContent=ni?'NIGHT VIS':'THERMAL';if(v.k==='w')el[i].lastChild.textContent=WPN[v.i].short}})}
+function drawInv(){const el=$('inv').children;INV.forEach((v,i)=>{const ni=!!WX[wxI].night,on=v.k==='w'?!thermal&&v.i===cur:v.k==='t'&&(thermal||nv),ct=v.k==='w'?(WPN[v.i].melee||WPN[v.i].empty?'':WPN[v.i].ammo+'/'+WPN[v.i].res):v.k==='m'?'x'+P.med:v.k==='g'?'x'+P.nade:v.k==='t'?(thermal?Math.ceil(5-thermalT)+'s':nv?Math.ceil(5-nvT)+'s':time<(ni?nvCd:thermalCd)?'WAIT '+Math.ceil((ni?nvCd:thermalCd)-time):''):'',key=on+ct+(v.k==='t'?ni:v.k==='w'?v.i:'');
+    if(el[i]._k!==key){el[i]._k=key;el[i].className='s'+(on?' on':'')+(v.k==='g'&&!P.nade||v.k==='m'&&!P.med?' off':'');el[i].children[1].textContent=ct;if(v.k==='t')el[i].lastChild.textContent=ni?'NIGHT VIS':'THERMAL';if(v.k==='w'){el[i].lastChild.textContent=WPN[v.i].short;if(i<3&&el[i]._w!==v.i){el[i]._w=v.i;el[i].children[2].innerHTML=WIC[v.i]}}}})}
 function banner(sm,big,dur=2.6){$('banner').innerHTML=`<small>${sm}</small>${big}`;$('banner').style.opacity=1;bannerT=dur}
 function addArc(sx,sz){const d=document.createElement('div');d.innerHTML='<svg viewBox="-100 -100 200 200"><path d="M -40 -84 Q 0 -104 40 -84" stroke="#e0283c" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M -9 -100 L 0 -112 L 9 -100" stroke="#e0283c" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   d.style.position='absolute';$('dmg').appendChild(d);arcs.push({d,sx,sz,t:1.5});if(arcs.length>6)arcs.shift().d.remove()}
@@ -2472,7 +2477,7 @@ function startGame(mode,level){AU.init();G.mode=mode;G.level=level||G.level||1;s
   show('menu',false);show('dead',false);show('pause',false);show('hud',true);vm.visible=true;G.state='playing';G.want=false;
   if(z){applyTheme(wxI,0,0);nextWave(true)}
   else{const L=LV[G.level-1],T=THEME[G.level-1],S=(MAP?MST:STARTS)[T[3]];G.cfg=L[2]||{};applyTheme(T[0],T[1],T[2]);P.x=MX+S[0];P.z=S[1];P.y=heightAt(P.x,P.z);P.yaw=Math.atan2(S[0],S[1]);collide(P,.5,P.y,P.y+1.8);
-    feed(WX[T[0]].n+' · '+(MAP?MAPD[MAP].name+(T[1]===2?' · SNOW':''):SEAS[T[1]]+(T[2]?' · RIVER IN FLOOD':' · DRY RIVERBED')));G.tl=G.cfg.timer||0;show('lblT',!!G.tl);show('timeN',!!G.tl);setObj(L[1]());deployLevel(G.level,G.cfg);safeStart();placeQuads();heliReset(G.level);
+    feed(WX[T[0]].n+' · '+(MAP?MAPD[MAP].name+(T[1]===2?' · SNOW':''):SEAS[T[1]]+(T[2]?' · RIVER IN FLOOD':' · DRY RIVERBED')));G.tl=G.cfg.timer||0;show('lblT',!!G.tl);show('timeN',!!G.tl);setObj(L[1]());{const o=OBJ.list.find(o=>o.k==='kills'&&o.wp!==undefined&&!INV.slice(0,3).some(s=>s.i===o.wp));if(o){INV[1].i=o.wp;hudDirty=true;feed(GUNN[o.wp]+' ISSUED FOR THIS LEVEL — SLOT 2','hs')}}deployLevel(G.level,G.cfg);safeStart();placeQuads();heliReset(G.level);
     if(G.cfg.stealth)feed('STAY UNSEEN FOR A 1500 POINT BONUS','hs');}
   lock()}
 function toMenu(){heliReset(0);setMap(0);setNV(false);setThermal(false);torchOn=false;$('scope').style.opacity=0;G.state='menu';clearEnemies();show('menu',true);show('dead',false);show('pause',false);show('hud',false);vm.visible=false;if(document.pointerLockElement)document.exitPointerLock()}
